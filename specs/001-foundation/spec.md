@@ -120,7 +120,7 @@ Tests use a real Postgres database so money and constraint behaviour matches pro
 
 ### Edge Cases
 
-- Changing the account email revokes 2FA and passkeys; the user re-enrolls after verifying the new address.
+- Changing the account email requires the current password and revokes other sessions and remember tokens. Password reset revokes all sessions.
 - `user:make-admin` with a malformed or differently-cased email: match case-insensitively; report not found if absent.
 - Deleting an account while a generation is in flight: the anonymization must not remove or orphan the generation; later specs settle it normally.
 - Two users deleted: anonymized emails must not collide with each other or with real emails (unique placeholder per user).
@@ -135,7 +135,7 @@ Tests use a real Postgres database so money and constraint behaviour matches pro
 
 - **FR-001**: The application timezone MUST be UTC and all timestamp columns MUST be `timestamptz`.
 - **FR-002**: Tests MUST run against a Postgres database (`pixelforge_test`), not SQLite.
-- **FR-003**: Email verification MUST be enabled; unverified users cannot reach the app or enroll 2FA or passkeys (changed 2026-11-29 after security review; was "disabled").
+- **FR-003**: Email verification is OFF; 2FA and passkeys are not offered (owner decision 2026-11-29: no mail provider; removing second factors makes password reset a full reclaim)
 - **FR-004**: Users MUST have a boolean `is_admin` flag, default false, not mass-assignable from user input.
 - **FR-005**: The `user:make-admin {email}` command MUST set `is_admin` true for the matching user, be idempotent, and fail with a non-zero exit and message for an unknown email.
 - **FR-006**: Account deletion MUST anonymize the user: wipe name, email, and password, clear `is_admin`, invalidate sessions and remember tokens, and prevent any further login.
@@ -184,3 +184,5 @@ Tests use a real Postgres database so money and constraint behaviour matches pro
 ## Open questions
 
 None.
+
+Wayfinder regenerates route types during `npm run build`; run the build before `vue-tsc`.

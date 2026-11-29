@@ -89,24 +89,6 @@ class ProfileUpdateTest extends TestCase
             ->assertRedirect(route('profile.edit'));
     }
 
-    public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged()
-    {
-        $user = User::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->patch(route('profile.update'), [
-                'name' => 'Test User',
-                'email' => $user->email,
-            ]);
-
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect(route('profile.edit'));
-
-        $this->assertNotNull($user->refresh()->email_verified_at);
-    }
-
     public function test_user_can_anonymize_their_account()
     {
         $user = User::factory()->create();

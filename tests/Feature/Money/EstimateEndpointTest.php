@@ -15,7 +15,7 @@ beforeEach(function () {
     ];
 });
 
-it('returns the exact estimate contract for a verified user', function () {
+it('returns the exact estimate contract for an authenticated user', function () {
     Http::fake(['https://example.test/v1/pricing' => Http::response($this->pricing)]);
     $this->actingAs(User::factory()->create())->postJson('/estimate', $this->input)
         ->assertOk()->assertExactJson([
@@ -27,12 +27,6 @@ it('returns the exact estimate contract for a verified user', function () {
 
 it('rejects unauthenticated JSON requests before fetching pricing', function () {
     $this->postJson('/estimate', $this->input)->assertUnauthorized();
-    Http::assertNothingSent();
-});
-
-it('rejects unverified users before fetching pricing', function () {
-    $this->actingAs(User::factory()->unverified()->create())
-        ->postJson('/estimate', $this->input)->assertForbidden();
     Http::assertNothingSent();
 });
 

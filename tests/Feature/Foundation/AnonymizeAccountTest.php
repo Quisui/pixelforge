@@ -12,18 +12,11 @@ $foundationCredentials = function (User $user): void {
         'id' => 'session-'.$user->id, 'user_id' => $user->id,
         'payload' => '', 'last_activity' => time(),
     ]);
-    DB::table('passkeys')->insert([
-        'user_id' => $user->id, 'name' => 'Key',
-        'credential_id' => rtrim(strtr(base64_encode('credential-'.$user->id), '+/', '-_'), '='), 'credential' => '{}',
-    ]);
 };
 
 it('retains the user and atomically wipes identity and every credential on account deletion', function () use ($foundationCredentials) {
     $user = User::factory()->create([
-        'is_admin' => true, 'remember_token' => 'remember-me',
-        'two_factor_secret' => encrypt('secret'),
-        'two_factor_recovery_codes' => encrypt(json_encode(['recovery-code'])),
-        'two_factor_confirmed_at' => now(),
+        'is_admin' => true, 'remember_token' => 'remember-me', 'email_verified_at' => now(),
     ]);
     $other = User::factory()->create();
     $foundationCredentials($user);
@@ -42,14 +35,11 @@ it('retains the user and atomically wipes identity and every credential on accou
     expect(Hash::check('password', $user->password))->toBeFalse();
     expect($user->is_admin)->toBeFalse();
     expect($user->anonymized_at)->not->toBeNull();
-    foreach (['remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at', 'email_verified_at'] as $field) {
-        expect($user->$field)->toBeNull();
-    }
+    expect($user->remember_token)->toBeNull();
+    expect($user->email_verified_at)->toBeNull();
     $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
-    $this->assertDatabaseMissing('passkeys', ['user_id' => $user->id]);
     $this->assertDatabaseMissing('password_reset_tokens', ['email' => $email]);
     $this->assertDatabaseHas('sessions', ['user_id' => $other->id]);
-    $this->assertDatabaseHas('passkeys', ['user_id' => $other->id]);
 
     foreach ([$email, $user->email] as $loginEmail) {
         $this->post(route('login.store'), ['email' => $loginEmail, 'password' => 'password'])
@@ -61,9 +51,6 @@ it('retains the user and atomically wipes identity and every credential on accou
         'email' => $email, 'token' => $token, 'password' => 'new-password',
         'password_confirmation' => 'new-password',
     ])->assertSessionHasErrors('email');
-    $this->withSession(['login.id' => $user->id])->post(route('two-factor.login.store'), [
-        'recovery_code' => 'recovery-code',
-    ])->assertSessionHasErrors('recovery_code');
     $this->assertGuest();
 
     $this->post(route('register.store'), [
@@ -109,31 +96,5 @@ it('rolls back anonymization if credential cleanup fails', function () use ($fou
     expect(fn () => $user->anonymize())->toThrow(QueryException::class, 'cleanup failed');
     expect($user->fresh()->getAttributes())->toBe($attributes);
     $this->assertDatabaseHas('sessions', ['user_id' => $user->id]);
-    $this->assertDatabaseHas('passkeys', ['user_id' => $user->id]);
     expect(Password::tokenExists($user->fresh(), $token))->toBeTrue();
-});
-
-it('rejects a removed passkey through the login endpoint', function () use ($foundationCredentials) {
-    $user = User::factory()->create();
-    $foundationCredentials($user);
-    $credentialId = DB::table('passkeys')->where('user_id', $user->id)->value('credential_id');
-    $user->anonymize();
-    $options = $this->getJson(route('passkey.login-options'))->assertOk()->json('options');
-    $encode = fn (string $value) => rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
-    $this->postJson(route('passkey.login'), ['credential' => [
-        'id' => $credentialId,
-        'rawId' => $credentialId,
-        'type' => 'public-key',
-        'response' => [
-            'clientDataJSON' => $encode(json_encode([
-                'type' => 'webauthn.get', 'challenge' => $options['challenge'],
-                'origin' => config('app.url'),
-            ])),
-            'authenticatorData' => $encode(str_repeat("\0", 37)),
-            'signature' => $encode('signature'),
-            'userHandle' => null,
-        ],
-    ]])->assertUnprocessable()->assertJsonValidationErrors('credential')
-        ->assertJsonPath('errors.credential.0', 'Passkey not recognized. It may have been removed from your account.');
-    $this->assertGuest();
 });
