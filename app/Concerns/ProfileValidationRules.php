@@ -43,6 +43,7 @@ trait ProfileValidationRules
             'required',
             'string',
             'email',
+            'not_regex:/@invalid$/i',
             'max:255',
             $userId === null
                 ? Rule::unique(User::class)

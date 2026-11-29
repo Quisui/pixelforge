@@ -47,22 +47,31 @@ class User extends Authenticatable implements PasskeyUser
             }
 
             DB::table('password_reset_tokens')->where('email', $this->email)->delete();
-            $this->passkeys()->delete();
-            DB::table('sessions')->where('user_id', $this->id)->delete();
 
             $this->forceFill([
                 'name' => 'Deleted user',
-                'email' => 'deleted-'.$this->id.'@invalid',
+                'email' => 'deleted-'.Str::uuid().'@invalid',
                 'email_verified_at' => null,
                 'password' => Str::random(64),
-                'remember_token' => null,
-                'two_factor_secret' => null,
-                'two_factor_recovery_codes' => null,
-                'two_factor_confirmed_at' => null,
                 'is_admin' => false,
                 'anonymized_at' => now(),
-            ])->save();
+            ]);
+
+            $this->revokeCredentials();
         });
+    }
+
+    public function revokeCredentials(): void
+    {
+        $this->passkeys()->delete();
+        DB::table('sessions')->where('user_id', $this->id)->delete();
+
+        $this->forceFill([
+            'remember_token' => null,
+            'two_factor_secret' => null,
+            'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at' => null,
+        ])->save();
     }
 
     /**

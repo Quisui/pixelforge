@@ -37,7 +37,7 @@ it('retains the user and atomically wipes identity and every credential on accou
     $this->assertGuest();
     $user->refresh();
     expect($user->name)->toBe('Deleted user');
-    expect($user->email)->toBe('deleted-'.$user->id.'@invalid');
+    expect($user->email)->toMatch('/^deleted-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}@invalid$/');
     expect($user->password)->not->toBe($oldHash);
     expect(Hash::check('password', $user->password))->toBeFalse();
     expect($user->is_admin)->toBeFalse();
