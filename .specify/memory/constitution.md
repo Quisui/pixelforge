@@ -23,7 +23,7 @@ Rationale: correct money is the first grading criterion and the only unrecoverab
 
 ### IV. Test-First (NON-NEGOTIABLE)
 - Tests are written before implementation (Pest, real Postgres test database, never SQLite).
-- Quality gate for every change: Pest, Pint, Larastan level 6, vue-tsc, all green.
+- Quality gate for every change: Pest, Pint, Larastan level 6 or higher (currently 7), vue-tsc, all green.
 - Money, webhook, and state-machine logic needs tests for duplicates, out-of-order events, and rounding edge cases.
 
 ### V. Simplicity

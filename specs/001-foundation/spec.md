@@ -29,7 +29,7 @@ A developer (or CI) runs a single quality gate and gets a pass or fail across te
 
 **Acceptance Scenarios**:
 
-1. **Given** a clean checkout with dependencies installed, **When** the developer runs `composer quality-gate`, **Then** Pest, Pint (check mode), Larastan level 6, vue-tsc, composer audit and npm audit all run and the command exits 0 only if all pass.
+1. **Given** a clean checkout with dependencies installed, **When** the developer runs `composer quality-gate`, **Then** Pest, Pint (check mode), Larastan level 6 or higher (currently 7), vue-tsc, composer audit and npm audit all run and the command exits 0 only if all pass.
 2. **Given** a pull request or push to a branch, **When** GitHub Actions runs, **Then** it runs the same checks against a Postgres service and reports pass or fail.
 3. **Given** a style violation or type error, **When** the gate runs, **Then** it exits non-zero and names the failing check.
 
@@ -142,7 +142,7 @@ Tests use a real Postgres database so money and constraint behaviour matches pro
 - **FR-008**: Pixelforge settings (base URL, API key, webhook secret) MUST be read from environment variables via `config/services.php` and MUST NOT appear in tracked files or logs.
 - **FR-009**: `.env.example` MUST list the Pixelforge variables with empty or safe default values.
 - **FR-010**: Light and dark themes MUST be defined as named design tokens (placeholder values), with the theme switchable by system preference or user choice.
-- **FR-011**: A GitHub Actions workflow MUST run Pest (with a Postgres service), Pint, Larastan level 6, vue-tsc, composer audit, and npm audit on push and pull request.
+- **FR-011**: A GitHub Actions workflow MUST run Pest (with a Postgres service), Pint, Larastan level 6 or higher (currently 7), vue-tsc, composer audit, and npm audit on push and pull request.
 - **FR-012**: A `quality-gate` composer script MUST run the same checks locally and fail if any check fails.
 - **FR-013**: No new Composer or npm packages beyond the starter kit and the checks above may be added without owner approval.
 
