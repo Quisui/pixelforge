@@ -30,6 +30,12 @@ it('rejects unauthenticated JSON requests before fetching pricing', function () 
     Http::assertNothingSent();
 });
 
+it('rejects unverified users before fetching pricing', function () {
+    $this->actingAs(User::factory()->unverified()->create())
+        ->postJson('/estimate', $this->input)->assertForbidden();
+    Http::assertNothingSent();
+});
+
 it('names invalid fields and never fetches pricing for invalid input', function (array $changes, string $field) {
     $this->actingAs(User::factory()->create())
         ->postJson('/estimate', array_replace($this->input, $changes))
