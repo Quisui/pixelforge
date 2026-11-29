@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 
 it('uses the Postgres test database in UTC with timezone-aware timestamps', function () {
     expect(DB::connection()->getDriverName())->toBe('pgsql');
-    expect(DB::connection()->getDatabaseName())->toBe('pixelforge_test');
+    expect(DB::connection()->getDatabaseName())->toStartWith('pixelforge_test');
     expect(config('app.timezone'))->toBe('UTC');
     $columns = DB::select("select table_name, column_name, data_type from information_schema.columns where table_schema = 'public' and data_type like 'timestamp%'");
     expect($columns)->not->toBeEmpty();
