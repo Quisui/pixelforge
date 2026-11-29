@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -32,7 +33,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  */
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements PasskeyUser
+class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
@@ -57,17 +58,25 @@ class User extends Authenticatable implements PasskeyUser
                 'anonymized_at' => now(),
             ]);
 
-            $this->revokeCredentials();
+            $this->revokeSessions();
+            $this->revokeSecondFactors();
         });
     }
 
-    public function revokeCredentials(): void
+    public function revokeSessions(): void
     {
-        $this->passkeys()->delete();
         DB::table('sessions')->where('user_id', $this->id)->delete();
 
         $this->forceFill([
             'remember_token' => null,
+        ])->save();
+    }
+
+    public function revokeSecondFactors(): void
+    {
+        $this->passkeys()->delete();
+
+        $this->forceFill([
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,

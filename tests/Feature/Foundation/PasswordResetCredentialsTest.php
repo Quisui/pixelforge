@@ -23,7 +23,13 @@ beforeEach(function () {
     }
 });
 
-it('revokes every existing credential when resetting a password', function () {
+it('revokes sessions but preserves second factors when resetting a password', function (bool $verified) {
+    if (! $verified) {
+        $this->user->forceFill(['email_verified_at' => null])->save();
+    }
+
+    $attributes = $this->user->refresh()->getAttributes();
+    $passkeys = DB::table('passkeys')->orderBy('id')->get()->toArray();
     $otherAttributes = $this->other->refresh()->getAttributes();
     $email = $this->user->email;
 
@@ -32,11 +38,12 @@ it('revokes every existing credential when resetting a password', function () {
     ]);
 
     $this->user->refresh();
-    foreach (['remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at'] as $field) {
-        expect($this->user->$field)->toBeNull();
+    expect($this->user->remember_token)->toBeNull();
+    foreach (['two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at', 'email_verified_at'] as $field) {
+        expect($this->user->getRawOriginal($field))->toBe($attributes[$field]);
     }
     $this->assertDatabaseMissing('sessions', ['user_id' => $this->user->id]);
-    $this->assertDatabaseMissing('passkeys', ['user_id' => $this->user->id]);
+    expect(DB::table('passkeys')->orderBy('id')->get()->toArray())->toEqual($passkeys);
     $this->assertDatabaseCount('sessions', 2);
     $this->assertDatabaseHas('passkeys', ['user_id' => $this->other->id]);
     expect($this->other->refresh()->getAttributes())->toBe($otherAttributes);
@@ -44,9 +51,15 @@ it('revokes every existing credential when resetting a password', function () {
     expect(Hash::check('new-password', $this->user->password))->toBeTrue();
 
     $this->post(route('login.store'), ['email' => $email, 'password' => 'new-password'])
+        ->assertSessionHasNoErrors()->assertRedirect(route('two-factor.login'))
+        ->assertSessionHas('login.id', $this->user->id);
+    $this->assertGuest();
+    $this->get(route('two-factor.login'))->assertOk();
+
+    $this->post(route('two-factor.login.store'), ['recovery_code' => 'recovery-code-1'])
         ->assertSessionHasNoErrors()->assertRedirect(route('dashboard', absolute: false));
     $this->assertAuthenticatedAs($this->user);
-});
+})->with(['verified' => true, 'unverified' => false]);
 
 it('rolls back a password reset if session cleanup fails', function () {
     $attributes = $this->user->refresh()->getAttributes();
