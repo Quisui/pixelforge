@@ -63,9 +63,11 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         });
     }
 
-    public function revokeSessions(): void
+    public function revokeSessions(?string $except = null): void
     {
-        DB::table('sessions')->where('user_id', $this->id)->delete();
+        DB::table('sessions')->where('user_id', $this->id)
+            ->when($except !== null, fn ($query) => $query->where('id', '!=', $except))
+            ->delete();
 
         $this->forceFill([
             'remember_token' => null,
