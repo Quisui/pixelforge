@@ -20,7 +20,7 @@ it('rejects reserved email domains during profile updates', function (string $em
     $originalEmail = $user->email;
 
     $this->actingAs($user)->patch(route('profile.update'), [
-        'name' => $user->name, 'email' => $email,
+        'name' => $user->name, 'email' => $email, 'current_password' => 'password',
     ])->assertSessionHasErrors('email');
 
     expect($user->refresh()->email)->toBe($originalEmail);

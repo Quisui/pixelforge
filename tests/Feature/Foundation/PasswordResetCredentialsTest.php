@@ -187,6 +187,7 @@ it('revokes factors on email changes and preserves them on name changes and veri
 
     $this->patch(route('profile.update'), [
         'name' => 'Updated Owner', 'email' => $changeEmail ? 'victim@example.com' : $user->email,
+        ...($changeEmail ? ['current_password' => 'password'] : []),
     ])->assertSessionHasNoErrors()->assertRedirect(route('profile.edit'));
     expect($user->refresh()->name)->toBe('Updated Owner');
     expect(session()->getId())->toBe($currentSession);
@@ -276,6 +277,25 @@ it('revokes factors on email changes and preserves them on name changes and veri
     }
 })->with(['email change and victim verification' => true, 'same email and verified reset' => false]);
 
+it('rejects email changes without the current password and preserves credentials and sessions', function (array $passwordInput) {
+    $attributes = $this->user->refresh()->getAttributes();
+    $passkeys = DB::table('passkeys')->orderBy('id')->get()->toArray();
+    $sessions = DB::table('sessions')->orderBy('id')->get()->toArray();
+
+    $this->actingAs($this->user)->patchJson(route('profile.update'), [
+        'name' => 'Attacker', 'email' => 'attacker@example.com',
+        ...$passwordInput,
+    ])->assertUnprocessable()->assertJsonValidationErrors('current_password');
+
+    expect($this->user->refresh()->getAttributes())->toBe($attributes);
+    expect(DB::table('passkeys')->orderBy('id')->get()->toArray())->toEqual($passkeys);
+    expect(DB::table('sessions')->orderBy('id')->get()->toArray())->toEqual($sessions);
+    $this->assertAuthenticatedAs($this->user);
+})->with([
+    'missing password' => [[]],
+    'wrong password' => [['current_password' => 'wrong-password']],
+]);
+
 it('rolls back an email change if factor or session revocation fails', function (string $failure) {
     $this->withoutExceptionHandling();
     $attributes = $this->user->refresh()->getAttributes();
@@ -291,7 +311,7 @@ it('rolls back an email change if factor or session revocation fails', function 
     DB::unprepared('CREATE TRIGGER reject_email_change '.$trigger.' EXECUTE FUNCTION pg_temp.reject_email_change()');
 
     expect(fn () => $this->actingAs($this->user)->patch(route('profile.update'), [
-        'name' => 'Changed Name', 'email' => 'changed@example.com',
+        'name' => 'Changed Name', 'email' => 'changed@example.com', 'current_password' => 'password',
     ]))->toThrow(QueryException::class, 'email change failed');
 
     expect($this->user->refresh()->getAttributes())->toBe($attributes);
