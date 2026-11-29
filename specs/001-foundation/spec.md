@@ -120,6 +120,7 @@ Tests use a real Postgres database so money and constraint behaviour matches pro
 
 ### Edge Cases
 
+- Changing the account email revokes 2FA and passkeys; the user re-enrolls after verifying the new address.
 - `user:make-admin` with a malformed or differently-cased email: match case-insensitively; report not found if absent.
 - Deleting an account while a generation is in flight: the anonymization must not remove or orphan the generation; later specs settle it normally.
 - Two users deleted: anonymized emails must not collide with each other or with real emails (unique placeholder per user).
