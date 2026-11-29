@@ -134,7 +134,7 @@ Tests use a real Postgres database so money and constraint behaviour matches pro
 
 - **FR-001**: The application timezone MUST be UTC and all timestamp columns MUST be `timestamptz`.
 - **FR-002**: Tests MUST run against a Postgres database (`pixelforge_test`), not SQLite.
-- **FR-003**: Email verification MUST be disabled; registered users are usable immediately.
+- **FR-003**: Email verification MUST be enabled; unverified users cannot reach the app or enroll 2FA or passkeys (changed 2026-11-29 after security review; was "disabled").
 - **FR-004**: Users MUST have a boolean `is_admin` flag, default false, not mass-assignable from user input.
 - **FR-005**: The `user:make-admin {email}` command MUST set `is_admin` true for the matching user, be idempotent, and fail with a non-zero exit and message for an unknown email.
 - **FR-006**: Account deletion MUST anonymize the user: wipe name, email, and password, clear `is_admin`, invalidate sessions and remember tokens, and prevent any further login.
