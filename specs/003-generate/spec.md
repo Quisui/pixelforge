@@ -209,7 +209,7 @@ Carries 001 FR-007.
 - 006-balances-security: credits ledger, hold at submit, settle on final, "cannot afford" rule, throttling beyond the submit route.
 - 007-deploy-reviewer, 008-admin-report.
 
-## Open questions
+## Resolved questions
 
-1. The page that receives the redirect after a successful submit does not exist until 005; this spec returns 201 JSON for JSON requests and a redirect back with a flash `generation_id` otherwise. Confirm 005 will own the final destination.
-2. Attempt cap 8 and the 300 s ceiling for retryable rejections are our choice (about 5 to 10 minutes in total). Acceptable, or should busy be retried longer before failing?
+1. After submit, redirect to History with the new generation highlighted (005 renders History; until then a redirect back with flash `generation_id`). JSON requests get 201. Decided 2026-11-29.
+2. Retryable rejections (429 rate/concurrency, 503 overloaded): up to 8 attempts, at most 300 s apart (about 10 minutes), then failed at $0 with a clear message. Decided 2026-11-29.
