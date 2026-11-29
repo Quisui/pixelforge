@@ -67,6 +67,11 @@
             "npm run types:check",
             "@test"
         ],
+        "quality-gate": [
+            "@ci:check",
+            "composer audit",
+            "npm audit --audit-level=high"
+        ],
         "types:check": [
             "phpstan analyse"
         ],
