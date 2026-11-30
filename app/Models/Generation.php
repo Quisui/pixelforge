@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property string $id
@@ -53,6 +54,12 @@ class Generation extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<WebhookEvent, $this> */
+    public function webhookEvents(): HasMany
+    {
+        return $this->hasMany(WebhookEvent::class)->orderBy('received_at')->orderBy('id');
     }
 
     /** @param Builder<Generation> $query */

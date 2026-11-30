@@ -11,13 +11,14 @@ use App\Pixelforge\InvalidSnapshot;
 use App\Pixelforge\OutcomeUnknown;
 use App\Pixelforge\PixelforgeClient;
 use App\Pixelforge\PixelforgeRejected;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-class SubmitGeneration implements ShouldQueue
+class SubmitGeneration implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
@@ -35,11 +36,18 @@ class SubmitGeneration implements ShouldQueue
 
     private const UNCONFIRMED_MESSAGE = 'Submission could not be confirmed. Please retry.';
 
+    public int $uniqueFor = 400;
+
     public int $tries = 0;
 
     public int $timeout = self::TIMEOUT;
 
     public function __construct(public Generation $generation) {}
+
+    public function uniqueId(): string
+    {
+        return $this->generation->id;
+    }
 
     /** @return list<WithoutOverlapping> */
     public function middleware(): array

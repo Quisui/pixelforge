@@ -80,3 +80,5 @@ function generationInput(): array
         'reference_images' => ['https://example.test/one.png', 'https://example.test/two.png'],
     ];
 }
+
+require_once __DIR__.'/Support/PixelforgeWebhook.php';

@@ -28,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
+        RateLimiter::for('webhooks', fn (Request $request) => Limit::perMinute(300)->by($request->ip()));
+
         RateLimiter::for('generate', fn (Request $request) => Limit::perMinute(10)->by($request->user()->id));
 
         RateLimiter::for('estimate', fn (Request $request) => Limit::perMinute(30)->by($request->user()->id));
