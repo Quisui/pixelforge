@@ -31,7 +31,7 @@ final class SecurityHeaders
     {
         $disk = config('filesystems.generation_images_disk');
         $provider = $this->origin(config()->string('services.pixelforge.base_url'));
-        $bucket = $this->origin(config("filesystems.disks.{$disk}.url", ''));
+        $bucket = $this->origin(config("filesystems.disks.{$disk}.url") ?? '');
         $dev = Vite::isRunningHot() ? $this->origin(trim(File::get(Vite::hotFile()))) : '';
         $socket = str_replace(['https://', 'http://'], ['wss://', 'ws://'], $dev);
 
