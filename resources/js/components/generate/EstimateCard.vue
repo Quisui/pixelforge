@@ -13,9 +13,15 @@ defineProps<{ state: EstimateState }>();
             Estimate unavailable. You can still submit; the price is checked
             again on submit.
         </p>
-        <p v-else class="text-xl font-bold tabular">
-            {{ state.range.min.charge }} - {{ state.range.max.charge }}
-        </p>
+        <div v-else class="space-y-3">
+            <div class="range-track" aria-hidden="true">
+                <span class="absolute inset-y-0 left-0 w-px bg-foreground" />
+                <span class="absolute inset-y-0 right-0 w-px bg-foreground" />
+            </div>
+            <p class="money text-xl font-bold tabular">
+                {{ state.range.min.charge }} - {{ state.range.max.charge }}
+            </p>
+        </div>
         <p
             class="mt-5 border-t border-solid pt-4 text-sm text-muted-foreground"
         >

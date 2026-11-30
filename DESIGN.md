@@ -1,130 +1,82 @@
 ---
 name: Pixelforge
-description: A retro-warm modern workspace with clear status and exact charges.
+description: Modern HUD console for image generation and exact visible costs.
 colors:
-    background: '#f6f1e7'
-    foreground: '#2b211c'
-    card: '#fffcf7'
-    primary: '#b74622'
-    primary-foreground: '#fffcf7'
-    orange: '#c8562b'
-    olive: '#6b7a3a'
-    teal: '#2f6f6b'
-    secondary: '#ebe5db'
-    muted-foreground: '#6b5d52'
-    accent: '#e3e9df'
-    accent-foreground: '#384728'
-    destructive: '#a82d25'
-    destructive-foreground: '#fffcf7'
-    border: '#d2c7b9'
-    input: '#8e8072'
-    sidebar: '#eee8dd'
-    sidebar-accent: '#e0d7ca'
-    dark-background: '#1e1714'
-    dark-foreground: '#f6f1e7'
-    dark-card: '#2a211c'
-    dark-primary: '#f09872'
-    dark-primary-foreground: '#2b211c'
-    dark-orange: '#ee946c'
-    dark-olive: '#b2c17d'
-    dark-teal: '#8ac2b9'
-    dark-secondary: '#382e27'
-    dark-muted-foreground: '#c3b5a7'
-    dark-accent: '#344034'
-    dark-accent-foreground: '#d2e3be'
-    dark-destructive: '#ffaca3'
-    dark-destructive-foreground: '#2b211c'
-    dark-border: '#57493e'
-    dark-input: '#a19080'
-    dark-sidebar: '#241c18'
-    dark-sidebar-accent: '#382e27'
+    action: '#2662d9'
+    action-foreground: '#ffffff'
+    primary-dark: '#8bb8ff'
+    teal-dark: '#2eb88a'
+    cyan: '#2a9d90'
+    background-dark: '#0a0a0a'
+    foreground-dark: '#fafafa'
+    card-dark: '#111717'
+    border-dark: '#262626'
+    input-dark: '#65827f'
+    secondary-dark: '#182323'
+    muted-foreground-dark: '#a4b5b5'
+    accent-dark: '#17352d'
+    accent-foreground-dark: '#80dfbd'
+    destructive-dark: '#ff91b1'
+    background-light: '#ffffff'
+    foreground-light: '#0a0a0a'
+    card-light: '#fafafa'
+    border-light: '#c2cdcc'
+    input-light: '#778786'
+    secondary-light: '#f0f4f4'
+    muted-foreground-light: '#526161'
+    accent-light: '#e6f4f0'
+    accent-foreground-light: '#176449'
+    teal-light: '#176c63'
+    destructive-light: '#b4234b'
 typography:
     headline:
         fontFamily: "'Avenir Next', 'Segoe UI', system-ui, sans-serif"
         fontSize: 'clamp(1.75rem, 3vw, 2.75rem)'
         fontWeight: 650
         lineHeight: 1.15
-        letterSpacing: '-0.035em'
+        letterSpacing: '-0.02em'
     title:
         fontFamily: "'Avenir Next', 'Segoe UI', system-ui, sans-serif"
         fontSize: '1.125rem'
         fontWeight: 600
-        lineHeight: '1.75rem'
     body:
         fontFamily: "'Avenir Next', 'Segoe UI', system-ui, sans-serif"
         fontSize: '1rem'
-        lineHeight: '1.5rem'
-    body-small:
+    secondary:
         fontFamily: "'Avenir Next', 'Segoe UI', system-ui, sans-serif"
         fontSize: '0.875rem'
-        lineHeight: '1.25rem'
     label:
-        fontFamily: "'Avenir Next', 'Segoe UI', system-ui, sans-serif"
-        fontSize: '0.875rem'
-        fontWeight: 500
-        lineHeight: '1.25rem'
-    status:
-        fontFamily: "'Avenir Next', 'Segoe UI', system-ui, sans-serif"
+        fontFamily: "'Share Tech Mono', 'SFMono-Regular', Consolas, monospace"
         fontSize: '0.8125rem'
         fontWeight: 600
-    technical:
-        fontFamily: "'SFMono-Regular', Consolas, 'Liberation Mono', monospace"
-        fontSize: '0.875rem'
-        lineHeight: '1.25rem'
 rounded:
-    sm: '0.5rem'
-    md: '0.625rem'
-    lg: '0.75rem'
-    full: '999px'
+    panel: '8px'
+    control: '6px'
+    pill: '999px'
 spacing:
-    2: '0.5rem'
-    3: '0.75rem'
-    4: '1rem'
-    5: '1.25rem'
-    6: '1.5rem'
-    7: '1.75rem'
-    8: '2rem'
+    '2': '8px'
+    '3': '12px'
+    '4': '16px'
+    '5': '20px'
+    '6': '24px'
+    '7': '28px'
+    '8': '32px'
 components:
     button-primary:
-        backgroundColor: '{colors.primary}'
-        textColor: '{colors.primary-foreground}'
-        typography: '{typography.label}'
-        rounded: '{rounded.md}'
-        padding: '0.5rem 1rem'
-        height: '2.25rem'
-    button-outline:
-        backgroundColor: '{colors.background}'
-        textColor: '{colors.foreground}'
-        typography: '{typography.label}'
-        rounded: '{rounded.md}'
-        padding: '0.5rem 1rem'
-        height: '2.25rem'
-    button-ghost:
-        textColor: '{colors.foreground}'
-        typography: '{typography.label}'
-        rounded: '{rounded.md}'
-        padding: '0.5rem 1rem'
-        height: '2.25rem'
-    button-link:
-        textColor: '{colors.primary}'
-        typography: '{typography.label}'
-        rounded: '{rounded.md}'
-        padding: '0.5rem 1rem'
-        height: '2.25rem'
-    input:
-        rounded: '{rounded.md}'
-        padding: '0.25rem 0.75rem'
-        height: '2.25rem'
-    card:
-        backgroundColor: '{colors.card}'
-        textColor: '{colors.foreground}'
-        rounded: '{rounded.lg}'
-        padding: '1.5rem'
+        backgroundColor: '{colors.action}'
+        textColor: '{colors.action-foreground}'
+        rounded: '{rounded.control}'
+        height: '36px'
+        padding: '8px 16px'
+    button-primary-large:
+        backgroundColor: '{colors.action}'
+        textColor: '{colors.action-foreground}'
+        rounded: '{rounded.control}'
+        height: '40px'
+        padding: '0 24px'
     status-pill:
-        backgroundColor: '{colors.secondary}'
-        textColor: '{colors.foreground}'
-        typography: '{typography.status}'
-        rounded: '{rounded.full}'
+        typography: '{typography.label}'
+        rounded: '{rounded.pill}'
         padding: '0.3rem 0.75rem'
 ---
 
@@ -132,144 +84,102 @@ components:
 
 ## Overview
 
-**Creative North Star: "Retro-warm modern"**
+**Creative North Star: "Modern HUD"**
 
-Retro-warm modern pairs contemporary, rounded controls with cream, espresso, burnt orange, olive and teal. The warmth comes from color and restrained accents; the interface remains a calm, legible creative tool. System fonts are an explicit owner-approved choice.
+Pixelforge uses the Modern HUD v4 direction in `.impeccable/direction-contract.md`. A clean image generation console puts prompts, generation status, and exact costs in the foreground. Dark glass panels refract an authored low-alpha teal SVG grid and field behind the workspace and use thin teal/cyan edge lights; light mode uses solid pale panels without glow.
 
-Costs and status take priority over decoration. Generous spacing separates form sections and generation records, while compact labels and tabular numbers make estimates and final charges easy to compare. No physical-material metaphor is part of the system.
+System sans carries headings and body text. Small technical readouts use self-hosted Share Tech Mono. Motion belongs to panel edges, headings, processing indicators, and newly stored images. Amounts remain static and high contrast.
 
 **Key Characteristics:**
 
-- Warm neutrals with restrained orange, olive and teal accents.
-- Modern rounded components and clear bordered groups.
-- Static tabular money, plain status pills and readable event lists.
-- Light and dark themes with visible keyboard focus and reduced-motion support.
+- Dark-first near-black ground with white text and restrained teal/cyan edges.
+- Separate blue action and readable link tokens.
+- Static tabular money and visible status text in both themes.
 
 ## Colors
 
-Warm neutral surfaces carry restrained burnt orange actions, olive selection tones and teal progress cues. Frontmatter records the source CSS literals; `dark-` entries are overrides, not a separate palette to mix into light surfaces. Semantic aliases in `resources/css/app.css` remain authoritative when a role inherits another role.
+The frontmatter records the reused theme values from `resources/css/app.css`. Theme suffixes describe alternatives, not additional accents.
 
 ### Primary
 
-- **Burnt Orange Action** (`primary`, `primary-foreground`): contrast-adjusted action fill, links and focus color. This differs deliberately from the brighter decorative orange in the direction contract.
-- **Lifted Orange Action** (`dark-primary`, `dark-primary-foreground`): dark-theme action pair.
+Action blue and white action text stay constant in both themes. Dark links and focus rings use the lighter primary blue; light links and focus rings use action blue. Never replace dark link text with the filled-button blue.
+
+**The Action and Link Rule.** Use action tokens for filled blue buttons. Use primary tokens for links and focus rings; dark mode needs the lighter primary blue.
 
 ### Secondary
 
-- **Olive** (`olive`, `dark-olive`): the central segment of the heading accent stripe.
-- **Soft Olive** (`accent`, `accent-foreground` and dark overrides): selected options, successful status, navigation hover and secondary emphasis.
-
-### Tertiary
-
-- **Teal** (`teal`, `dark-teal`): processing status, selected-option outline, decorative progress line and final stripe segment.
-- **Decorative Orange** (`orange`, `dark-orange`): the first segment of the thin heading stripe.
-- **Error Red** (`destructive` and its paired foreground): failed status and field errors. Error wording remains visible alongside color.
+Teal marks processing text, selected options, and event markers. Cyan supplies the thin panel edge. Success uses accent fill and accent foreground. Failures use destructive text; status meaning also appears in words.
 
 ### Neutral
 
-- **Cream / Espresso** (`background`, `foreground` and dark overrides): page ground and main ink.
-- **Raised Surface** (`card`, `dark-card`): cards and panels; popovers inherit the same surface.
-- **Warm Secondary** (`secondary`, `dark-secondary`): muted regions and neutral status pills; muted backgrounds inherit this role.
-- **Quiet Ink** (`muted-foreground`, `dark-muted-foreground`): help, descriptions and timestamps.
-- **Warm Divider / Field Edge** (`border`, `input` and dark overrides): content grouping and stronger interactive boundaries.
-- **Sidebar Ground / Highlight** (`sidebar`, `sidebar-accent` and dark overrides): navigation shell and active or hover treatment.
-
-**The Accent Separation Rule.** Use primary for interactive text and filled actions. Decorative orange belongs to the thin accent stripe; it is not a substitute for the contrast-adjusted primary.
+Background, foreground, card, border, input, secondary, and muted-foreground tokens change together with the theme. Dark cards have a low-opacity gradient; light cards use a solid card fill. Input strokes are stronger than panel borders. Accent colors support selected and hovered controls.
 
 ## Typography
 
-**Headline Font:** Young Serif, self-hosted at `/fonts/YoungSerif-Regular.woff2` with `font-display: swap`.
-**Body Font:** Avenir Next, Segoe UI, system-ui, sans-serif.
-**Technical Font:** SFMono-Regular, Consolas, Liberation Mono, monospace.
+The heading and body family is the system sans stack recorded above. This is an explicit owner choice. Share Tech Mono loads only from the self-hosted WOFF2 file and stays in small technical text.
 
-The shared sans stack keeps headings and controls contemporary. Hierarchy comes from scale, weight and space rather than decorative type. Monospace is reserved for technical codes and reviewer simulation keywords; money uses tabular numerals within the sans family.
+Page headings use the fluid headline role. Section titles use semibold sans at 18px or 20px. Body copy uses 16px; secondary descriptions and controls use 14px. Status pills use the label role. The available balance uses 36px semibold sans; estimates use 20px bold sans. All money uses tabular numerals.
 
-### Hierarchy
-
-- **Headline:** Young Serif for h1/h2, workspace headings, and card titles; the fluid frontmatter headline role is used for page titles, with tight tracking and compact leading.
-- **Title:** compact section titles use the title role; receipt titles can use bold weight.
-- **Body:** body copy and prompts use the normal role. Prompt entry uses more open leading (1.7).
-- **Body Small:** help, metadata, events and receipt labels use the smaller body role. Detailed receipt arithmetic uses smaller text (0.75rem / 1rem).
-- **Label:** controls use medium weight; form labels and compact section labels commonly use semibold.
-- **Status:** plain sentence-case pills use the dedicated status role, without stamp or terminal treatment.
-
-**The Exact Money Rule.** Keep all costs static and tabular. Use stronger weight for the final charge; decoration must never obscure money or status.
+**The Small Mono Rule.** Reserve Share Tech Mono for small readouts, labels, IDs, and technical codes. Headings and body use system sans.
 
 ## Layout
 
-The workspace is centered, full width up to 88rem, with fluid padding (`clamp(1rem, 3vw, 3rem)`). Headings wrap with a 1.5rem gap. The heading stripe is 7rem wide and 0.25rem high, leaving 1.75rem above the text; it is a compact identity accent, not a banner.
+The workspace is full width with an 88rem maximum and centered margins. Its padding scales with `clamp(1rem, 3vw, 3rem)`. Page headings wrap, have a 24px gap, and leave 32px below. Shared panels use 20px padding, increasing to 32px at the 640px breakpoint. The spacing scale supports compact controls and 24px or 32px gaps between groups.
 
-Spacing follows the frontmatter scale, principally 1rem, 1.5rem and 2rem. Form sections use 1.75rem vertical separation. Panel padding grows from 1.25rem to 2rem at the small breakpoint (40rem). History records have 2rem between cards; card content uses 1.5rem padding and a 1.75rem grid gap.
+Generate stacks its form and estimate below 64rem. At 64rem, it uses a flexible form column plus a 20rem estimate column, with a 24px gap. The estimate sticks 24px below the viewport top. History remains a vertical list with 32px gaps; card contents split into image and details at 64rem. Credits keeps a balance panel, a panel of three wrapping purchase buttons, and a divided ledger.
 
-At 64rem, the generation form becomes a flexible column plus a 20rem estimate column; the estimate stays 1.5rem below the viewport top while scrolling. History content becomes two columns in a 0.8:1.2 proportion, with a 12rem minimum image column. Receipt and event detail also split into two columns. Below that width these regions stack, with zero-minimum content widths and wrapping text. The navigation shell changes to a mobile sheet below 48rem; desktop navigation can collapse to icons.
+The desktop sidebar is 16rem wide and collapses to an icon rail. Below the 768px breakpoint it becomes an 18rem drawer. Preserve the existing navigation, page order, and responsive behavior.
 
 ## Elevation & Depth
 
-Depth comes mainly from warm surface changes and thin borders. Workspace form, estimate, generation and receipt containers have no ambient card shadow. Existing shadcn outline buttons and inputs retain a small shadow; focus rings establish interaction rather than elevation.
+Dark workspace pages use `/images/hud-ground.svg`, an authored static teal grid and field. Light mode omits the ground. Dark panels use a 62–72% opaque diagonal fill and 12px backdrop blur so the ground diffuses through the glass, with a faint inset teal highlight and a low black shadow. Browsers without backdrop-filter use solid panels without the inset bevel. A cyan top edge has a restrained glow. Light panels use solid fill with no panel shadow, edge glow, or backdrop blur. Reduced motion, increased contrast, and forced colors remove the dark material effects.
 
-### Shadow Vocabulary
+**The Static Money Rule.** Amounts use foreground-colored system sans with tabular numerals. Never animate, blur, glow, or transition money, including through a parent. Panel mount animation belongs on the edge pseudo-element.
 
-- **Control:** `0 1px 2px 0 rgb(0 0 0 / 0.05)` is the installed Tailwind extra-small shadow on outline buttons and inputs.
-- **Selected Option:** `inset 0 0 0 1px var(--teal)` reinforces the checked radio option alongside a teal border and tinted surface.
-
-**The Quiet Surface Rule.** Use warm surface tones and thin borders to separate content. Keep the workspace cards flat and reserve shadows for the existing control and shell treatments.
+The edge pseudo-element flickers once on mount for 360ms using stepped opacity and blur. Headings reveal with a 700ms stepped clip once per mount. In-flight status dots pulse over 1.8s. A translucent teal band sweeps across the clipped image/status column of processing cards over 2.5s, never across estimates or charges. Newly stored images reveal over 650ms using opacity, blur, and clipping. `prefers-reduced-motion` disables all animation and transitions. The processing band, workspace ground, and image reveal are also disabled for increased contrast and forced colors.
 
 ## Shapes
 
-Large panels share softly rounded corners through the base radius. Controls use the derived medium radius; image frames and option rows use the small radius. Status and short context badges alone use fully rounded pill silhouettes. Borders are generally one pixel. Current-generation emphasis uses a two-pixel primary outline with a four-pixel offset.
+Panels, prompt fields, image frames, and option rows use the panel radius. Standard buttons, inputs, and navigation items use the smaller control radius. Status pills and small badges are fully rounded. Panel edges and dividers are 1px; selected options add a teal outline. Selected history cards use a 2px primary outline with a 4px offset.
 
 ## Components
 
 ### Buttons
 
-Modern compact controls, with explicit text labels. Primary actions pair semantic primary fill and foreground; the main submit button spans its panel and uses the large size (2.5rem high, 1.5rem horizontal padding). Standard buttons use frontmatter dimensions; small buttons are 2rem high with 0.75rem horizontal padding.
+Filled actions use the dedicated action pair, 14px medium sans, and a 36px height. The large submit action is 40px high and fills the estimate column. Hover reduces the action fill to 90% opacity. Outline buttons use the background and input/border roles, then accent fill on hover. Ghost controls use accent fill on hover; link controls use primary text with an underline on hover. Disabled buttons have 50% opacity and ignore pointer input.
 
-Outline buttons support secondary actions and reviewer simulation keywords. Ghost buttons disclose details. Link buttons disclose prompts; workspace links are semibold, underlined and use a five-pixel underline offset. Primary hover reduces fill opacity to 90%; outline and ghost hover use accent colors. Focus uses the ring color, and disabled controls reduce opacity and block pointer interaction.
+Shared controls show a 3px half-opacity ring and ring-colored border on keyboard focus. Preserve the global 2px focus outline with its 3px offset wherever component styles do not replace it.
 
 ### Chips
 
-Status pills use explicit queued, processing, succeeded or failed text, plus the local confirming label while submission is unconfirmed. Processing uses teal on the accent surface; succeeded uses accent ink; failed uses destructive ink on the neutral pill. Reviewer simulation chips are small outline buttons with monospace keywords, not status indicators.
+Reviewer keyword chips are small outline buttons with mono text. Status pills pair a written label with a dot. Processing uses teal on accent fill; succeeded uses accent foreground; failed uses destructive text. Only in-flight dots pulse. Dot glow exists only in dark mode and disappears under the accessibility media preferences.
 
 ### Cards / Containers
 
-Cards pair the card surface with a warm border and large radius. The inner receipt uses the page background for tonal contrast. Card headers have a lower divider; receipt sections and final charge use simple horizontal rules. Avoid decorative paper, cutouts or offset shadows.
+Use the shared glass treatment described above. History cards separate their header, image/details area, and collapsible receipt/event log with neutral rules. Animate only the edge during panel entry. Keep money descendants untouched.
 
 ### Inputs / Fields
 
-The prompt is a resizable seven-row textarea with generous padding (0.9rem), page-background fill, a visible input border and large radius. URL fields use the existing compact input with a medium radius and stronger field border. Radio options are bordered rows with native checked controls; selection adds the accent surface and teal outline. Preserve visible labels, help text, error association, invalid styling and focus feedback.
+Standard inputs are 36px high with horizontal padding of 12px, a 1px input stroke, and the control radius. They use 16px text below 768px and 14px above. Dark inputs use input color at 30% opacity. The prompt textarea uses background fill, the panel radius, 0.9rem padding, and 1.7 line height. Selected option rows use accent fill and a teal border/outline. Invalid inputs use destructive borders and rings; placeholders use muted foreground at full opacity.
 
 ### Navigation
 
-The existing rounded sidebar uses warm sidebar tones, line SVG icons and compact text. Active and hovered rows use the sidebar accent; the active row has medium-weight text. Desktop collapse retains icons and tooltips; mobile uses the existing accessible sheet. Workspace cross-links stay underlined and primary-colored.
+Generate, History, and Credits sit in the sidebar with line SVG icons and 14px sans labels. Active items use sidebar accent fill, medium text, and an inset border. Hover uses the same accent family. Keep the existing icon collapse and mobile drawer.
 
-### Generation Detail
+### Money readouts
 
-Image frames clip to small rounded corners, preserve image proportions and cap image height at 24rem. Unavailable and pending images have explicit text fallbacks. Prompts clamp to two lines until expanded; every prompt exposes a keyboard-operable expansion control.
-
-Receipt and event details use a separate collapsible area. Receipt arithmetic wraps, uses tabular numerals and ends with a bold charge. The event list uses a thin left rule, readable timestamps and outcomes; after 20 entries, native disclosure reveals the remainder. Empty-event copy acknowledges polling. The visual component accepts supplied events; backend event integration remains deferred to spec004 and is not a design-system guarantee.
-
-### Motion
-
-Only decorative image reveal and a processing accent move. Image reveal lasts 650ms with `cubic-bezier(0.16, 1, 0.3, 1)` and fades from partial opacity while removing blur. The decorative teal line loops over 2.5s with linear easing. Both are disabled for reduced motion; costs and status wording remain static. Global reduced-motion rules also disable transitions, animation and smooth scrolling.
+Use the shared money style for estimates, balance, holds, purchases, ledger amounts, and final charges. It forces foreground text, system sans, tabular numerals, and no shadow, animation, transition, or filter. EstimateCard places a static min-to-max track above its money text, sharing the RangeScale track styling without glow or animation. Receipt line amounts and subtotal use at least 14px tabular text; Charged uses at least 16px. Status and decoration must never change the readability of an amount.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- Do use semantic theme variables so surfaces, text, controls and focus treatments adapt together.
-- Do use the orange/olive/teal stripe as a thin accent with generous space before the heading.
-- Do keep status labels explicit and money static, tabular and readable in both themes.
-- Do preserve keyboard focus, associated field labels, error text and reduced-motion behavior.
-- Do allow long prompts, receipts and event text to wrap at phone width.
+- Do use the shared panel, button, input, and navigation patterns in both themes.
+- Do preserve visible focus, written status labels, live announcements, and reduced-motion behavior.
+- Do keep estimates, balances, purchase amounts, and charges static and legible.
 
 ### Don't:
 
-- Don't use decorative orange in place of the accessible primary for small interactive text.
-- Don't turn the palette into retro costume, physical-material metaphors, mustard or manila surfaces.
-- Don't add mascots or Loki, TVA or Miss Minutes references or look-alikes.
-- Don't animate charges or depend on color alone to communicate status.
-- Don't replace modern rounded components with ornamental receipt edges, stamps or terminal styling.
-
-### Credits
-
-Credits uses the existing workspace heading, flat warm panels and semantic theme colors. Available balance and held funds use static tabular numbers. Fixed $5, $10 and $25 actions share one purchase token; successful purchases disable the buttons until the user starts another purchase. History lists signed entries newest first, with 20 per page and explicit pagination. Generate shows insufficient-credit errors beside the submit action and links to Credits. The sidebar exposes Credits alongside Generate and History.
+- Don't use orange, peach, rust, yellow, scanline overlays, or background noise.
+- Don't use Young Serif, large mono headings, external fonts, or franchise names, logos, characters, or look-alikes.
+- Don't add glow in light mode or animate panel contents that contain money.

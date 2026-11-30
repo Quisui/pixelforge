@@ -49,7 +49,10 @@ const { reduced } = useGenerationUi();
             </time>
         </header>
         <div class="generation-content">
-            <div class="min-w-0 space-y-5">
+            <div class="relative min-w-0 space-y-5 overflow-hidden rounded-lg">
+                <ScanlineShimmer
+                    v-if="generation.status === 'processing' && !reduced"
+                />
                 <div>
                     <span
                         class="status-pill"
@@ -65,9 +68,6 @@ const { reduced } = useGenerationUi();
                     </p>
                 </div>
                 <GenerationImage :generation="generation" />
-                <ScanlineShimmer
-                    v-if="generation.status === 'processing' && !reduced"
-                />
             </div>
             <div class="min-w-0">
                 <h3 class="mb-2 text-sm font-semibold">Prompt</h3>
@@ -95,11 +95,14 @@ const { reduced } = useGenerationUi();
                     {{ generation.reference_count }} references
                 </p>
                 <div class="mt-5 border-y border-solid py-4">
-                    <p class="tabular">
+                    <p class="money tabular">
                         Estimated {{ generation.estimate.min }} -
                         {{ generation.estimate.max }}
                     </p>
-                    <p v-if="generation.charge" class="mt-2 font-bold tabular">
+                    <p
+                        v-if="generation.charge"
+                        class="mt-2 money font-bold tabular"
+                    >
                         Charged {{ generation.charge.formatted }}
                     </p>
                     <RangeScale :generation="generation" />

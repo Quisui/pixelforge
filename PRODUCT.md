@@ -38,9 +38,12 @@ Every cent accounted for. A price range before submitting, an itemised receipt a
 
 ## Brand Commitments
 
-- Retro-warm modern: contemporary layouts with a 1970s color palette (cream, espresso, burnt orange, olive, teal). No mustard or manila yellow, no retro costume.
-- No Loki, TVA or Miss Minutes names, logos, characters, quotes or look-alikes. No mascot.
-- Visual theming never obscures money or status. Costs never animate.
+- Modern HUD v4, governed by `.impeccable/direction-contract.md`. A clean image generation console with a holographic status layer and exact, visible costs.
+- Dark-first near-black (#0a0a0a), white text (#fafafa), neutral borders (#262626), and 8px panel corners. Glass cards have thin teal/cyan edge lights (#2eb88a / #2a9d90). Blue (#2662d9) anchors primary actions. Light mode uses white ground, dark text, and no glow. No orange, peach, rust, yellow, scanline overlays, or background noise.
+- Body and headings use system sans. Self-hosted Share Tech Mono is reserved for small labels, IDs, and technical readouts.
+- Motion: hologram edge flicker on mount, headings typed once, a processing scan beam, pulsing in-flight status dots, and image materialization on success. Reduced motion disables every effect.
+- Money rule: charges, estimates, balances, and purchase amounts remain static, high-contrast tabular numerals with no glow. Decorative panel motion never animates their contents.
+- Original identity. No franchise names, logos, characters, or look-alike mascots.
 
 ## Evidence on Hand
 
