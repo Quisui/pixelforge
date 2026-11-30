@@ -13,3 +13,5 @@
 - **Idea borrowed** (owner OK, written our way): ablunier/pixelforge-assessment has a `ReconcileGenerations` command that re-fetches non-final generations. Ours is a throttled queued job, applies through the shared applier, also re-sends never-submitted rows and re-dispatches unapplied events. No code copied.
 - **Risk**: 003 is built in parallel. Names used here (`GenerationStateApplier::apply(): bool`, `GenerationSnapshot::fromApi`, `PixelforgeClient`, `SubmitGeneration`, `GenerationFactory` states) come from 003's plan and skeptic answers; only call sites change if they differ. `PixelforgeClient::find` is added by this spec to a 003 file (small, additive).
 - **Risk**: Pest feature tests normally run in a transaction; `afterCommit` jobs are handled by Laravel's test transaction awareness, but tests asserting dispatch use `Queue::fake` and the apply path is tested by calling `handle()` directly, so no test depends on real commit timing.
+
+- Verified https://pixelforge.promptedit.dev/docs webhook section on 2026-11-29: headers, raw-body HMAC and payload match the brief; each delivery attempt gets a fresh signature timestamp.

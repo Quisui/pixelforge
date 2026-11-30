@@ -8,6 +8,10 @@
 
 **Input**: User description: "Receive Pixelforge webhooks: verify the signature on the raw body, store each event once, apply it through the shared GenerationStateApplier in a queued job, survive duplicates, out-of-order and early events, record an event timeline for the History page, and catch up by polling when deliveries are lost. No UI, no balances."
 
+## Binding implementation rulings
+
+The owner's rulings override the original plan and open questions. `apply()` returns became-final, so event outcomes compare the generation's locked status before and after applying. Poll repairs are timeline entries with `source = poll`. Only authenticated web middleware triggers catch-up. Submission replay waits over six minutes and uses a job unique per generation for 400 seconds. Poison events store `apply_attempts`, stop after five applications, and have a queue failure hook. Timeline consumers read `deliveries` directly; duplicate helper methods are omitted.
+
 ## Glossary
 
 (Terms from 001 to 003 apply: Generation, Snapshot, Applier, Local id, Settle.)
@@ -16,11 +20,11 @@
 - **Delivery**: one HTTP POST from Pixelforge. Several deliveries can carry one event.
 - **Timeline**: the ordered list of stored events for one generation. 005 renders it (for example "processing, succeeded, duplicate ignored").
 - **Catch-up**: a throttled queued job that asks Pixelforge for the current state of generations that look stuck, because webhook delivery is not guaranteed and the app hibernates.
-- **Applier**: `GenerationStateApplier` from 003. `apply(Generation, GenerationSnapshot): bool` returns true only when the row moved forward. Rank-forward only, final rows immutable, no `metadata` column, no `GenerationFinalized` event (003 skeptic answers).
+- **Applier**: `GenerationStateApplier` from 003. `apply(Generation, GenerationSnapshot): bool` returns true only when the row becomes final. Rank-forward only, final rows immutable, no `metadata` column, no `GenerationFinalized` event (003 skeptic answers).
 
 ## Event outcome
 
-`received` (stored, not yet applied) -> exactly one of `processed` (the row moved forward), `ignored_stale` (the row was already at or past that state), `unknown_generation` (no local generation for it, for example another environment). The outcome is final and written once. A duplicate delivery never changes it; it only counts (`deliveries`).
+`received` (stored, not yet applied) -> exactly one of `processed` (the row moved forward), `ignored_stale` (the row was already at or past that state), `unknown_generation` (no local generation for it, for example another environment), or `failed` (application retries exhausted). The outcome is final and written once. A duplicate delivery never changes it; it only counts (`deliveries`).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -94,15 +98,15 @@ Pixelforge POSTs an event. The app checks the signature on the raw body, stores 
 
 **Acceptance Scenarios**:
 
-1. **Given** any authenticated web request or any accepted webhook, **When** no catch-up was queued in the last minute, **Then** exactly one `CatchUpGenerations` job is queued; further requests in that minute queue nothing (atomic `Cache::add`, so concurrent requests queue one).
-2. **Given** guests and the webhook route with an invalid signature, **Then** no catch-up is queued.
+1. **Given** an authenticated web request, **When** no catch-up was queued in the last minute, **Then** only the web middleware queues one `CatchUpGenerations` job; further requests in that minute queue nothing (`Cache::has` avoids a write while held; atomic `Cache::add` decides concurrent callers).
+2. **Given** guests or any webhook request, including accepted events, **Then** no catch-up is queued.
 3. **Given** `queued` or `processing` generations with a `pixelforge_id` whose `updated_at` is older than 2 minutes, **When** the job runs, **Then** each is fetched with `GET /v1/generations/{pixelforge_id}` and the snapshot goes through the applier.
-4. **Given** `pending` or `submitting` generations older than 2 minutes, **Then** `SubmitGeneration` is dispatched again for each (003 resend path with the same idempotency key; it decides replay, give-up at 1 hour, or exit).
+4. **Given** `pending` or `submitting` generations whose `updated_at` is older than 6 minutes, **Then** `SubmitGeneration` is dispatched again for each with the same idempotency key; its real cache lock is unique per generation for 400 seconds, above the 300-second maximum retry delay plus the 30-second job timeout. Younger rows and rows exactly 6 minutes old are not replayed.
 5. **Given** final generations or rows younger than 2 minutes, **Then** they are not touched.
 6. **Given** Pixelforge answers 404, 5xx, a timeout or a bad body for one generation, **Then** the error is logged (uuid only), that row is skipped, the others are still processed, the job does not fail.
 7. **Given** at most 25 candidate rows per run (oldest first), **Then** a backlog is cleared over several runs.
-8. **Given** events stored as `received` for more than 2 minutes (queue hiccup), **Then** the job re-dispatches `ApplyWebhookEvent` for them (idempotent).
-9. **Given** a webhook and a poll apply the same final snapshot, **Then** one settlement; the second sees a final row.
+8. **Given** events stored as `received` for more than 2 minutes (queue hiccup), **Then** the job re-dispatches `ApplyWebhookEvent` only while `apply_attempts < 5`; exhausted events become `failed` and remain for admin review.
+9. **Given** a webhook and a poll apply the same final snapshot, **Then** one settlement; the second sees a final row. Every poll that changes the locked generation status inserts a processed timeline entry in the same transaction, with `source = poll` and unique `event_id = poll_<generation uuid>_<status>`. Stale polls insert nothing.
 
 ---
 
@@ -111,7 +115,7 @@ Pixelforge POSTs an event. The app checks the signature on the raw body, stores 
 **Acceptance Scenarios**:
 
 1. **Given** a generation with events, **Then** `Generation::webhookEvents()` returns them ordered by `received_at`, each exposing `type`, `status`, `deliveries`, `received_at`, `last_received_at`, `attempt` (highest `Pixelforge-Delivery-Attempt` seen), and the resulting generation status can be read from `payload`.
-2. **Given** an event with `deliveries` > 1, **Then** `isDuplicated()` is true and `duplicateCount()` is `deliveries - 1`, so 005 can print "duplicate ignored" without a second row.
+2. **Given** an event with `deliveries` > 1, **Then** 005 reads `deliveries` directly and derives the duplicate count as `deliveries - 1`; no duplicate helper methods or second event row exist.
 3. **Given** `unknown_generation` events, **Then** `generation_id` is null and they never appear in any user's timeline.
 
 ---
@@ -132,28 +136,28 @@ Pixelforge POSTs an event. The app checks the signature on the raw body, stores 
 
 ### Functional Requirements
 
-- **FR-001**: `POST /webhooks/pixelforge` MUST be unauthenticated, exempt from CSRF, throttled per IP (generous), and respond only 200, 400 or 500.
+- **FR-001**: `POST /webhooks/pixelforge` MUST be unauthenticated, exempt from CSRF, throttled per IP (generous), and respond 200, 400, 429 or 500. Trusted proxies come from `TRUSTED_PROXIES` (comma-separated IPs/CIDRs or `*`), empty by default locally and in tests; spoofed forwarded headers from untrusted clients MUST NOT bypass the 300/minute limit.
 - **FR-002**: The signature MUST be verified on the raw body before any parsing: header `Pixelforge-Signature: t=<unix>,v1=<hex>`, `v1 = HMAC-SHA256(secret, "<t>.<raw body>")` hex, compared with `hash_equals`; `abs(now - t) <= 300` else 400. The secret comes from `config('services.pixelforge.webhook_secret')` and an empty secret fails closed with 500.
 - **FR-003**: Verification MUST live in one small class (`WebhookSignature`) with no framework dependency in its method (testable without HTTP).
 - **FR-004**: After verification the body MUST decode to an object with string `id`, `type` and, unless `type = ping`, an object `data.object`; else 400.
 - **FR-005**: `ping` MUST return 200 and store nothing.
 - **FR-006**: For other types, in ONE transaction: `insertOrIgnore` into `webhook_events` keyed by `event_id` (unique index); if a row was inserted, dispatch `ApplyWebhookEvent` with `afterCommit`; if not, increment `deliveries`, set `last_received_at` and `attempt = greatest(attempt, header)`, and dispatch nothing. The unique index, not a prior SELECT, decides duplicates.
 - **FR-007**: The HTTP response MUST NOT wait for the applier or for Pixelforge.
-- **FR-008**: `ApplyWebhookEvent` (queued, 3 tries, backoff 10/60 s) MUST: load the event; exit if its status is not `received`; resolve the generation by `payload.data.object.metadata.local_id` (a valid uuid existing in `generations`); build `GenerationSnapshot::fromApi(data.object)`; call `GenerationStateApplier::apply`; then set status `processed` (true) or `ignored_stale` (false), `generation_id`, `processed_at`. No state logic in the job.
+- **FR-008**: `ApplyWebhookEvent` (queued, 3 tries, backoff 10/60 s) MUST: load the event; exit if its status is not `received`; resolve the generation by `payload.data.object.metadata.local_id` (a valid uuid existing in `generations`); build `GenerationSnapshot::fromApi(data.object)`; call `GenerationStateApplier::apply`; then compare the locked generation status before and after applying, setting `processed` when it changed or `ignored_stale` otherwise, plus `generation_id` and `processed_at`. The became-final return value MUST NOT decide the event outcome. Store `apply_attempts`, stop after five applications, and mark queue-exhausted events `failed` with a safe error through the failure hook. No state logic in the job.
 - **FR-009**: The generation lookup, snapshot parse, applier call and event status update MUST be one DB transaction, so the generation move and the event outcome commit together; a retried job is safe either way because `apply` is idempotent.
 - **FR-010**: An unresolvable generation MUST set the event `unknown_generation`, leave `generation_id` null, and log one line with the event id; the HTTP response was already 200.
 - **FR-011**: `webhook_events` MUST be one row per `event_id`, with a CHECK on `status`, `deliveries >= 1`, and indexes on `(generation_id, received_at)` and `(status, received_at)`.
-- **FR-012**: `CatchUpGenerations::dispatchThrottled()` MUST use `Cache::add('catch-up-generations', true, 60)` and queue the job only when it returns true; it MUST be called from one middleware (authenticated web requests) and from the webhook controller after a successful receive; any exception MUST be swallowed and logged.
-- **FR-013**: `CatchUpGenerations` MUST apply the rules of User Story 5: 2-minute staleness, max 25 rows per run, fetch via `PixelforgeClient::find(string $pixelforgeId): GenerationSnapshot`, apply through the applier, re-dispatch `SubmitGeneration` for `pending` and `submitting`, re-dispatch `ApplyWebhookEvent` for stale `received` events, per-row error isolation.
+- **FR-012**: `CatchUpGenerations::dispatchThrottled()` MUST check `Cache::has('catch-up-generations')` before attempting `Cache::add('catch-up-generations', true, 60)` and queue the job only when the add returns true; only one middleware on authenticated web requests calls it. Webhooks never trigger catch-up. Any cache or queue exception MUST be swallowed and logged.
+- **FR-013**: `CatchUpGenerations` MUST apply the rules of User Story 5: 2-minute staleness for queued/processing polls and received-event recovery, over 6 minutes for pending/submitting replay, max 25 generations and 25 events per run, fetch via `PixelforgeClient::find(string $pixelforgeId): GenerationSnapshot`, apply through the applier, re-dispatch `SubmitGeneration` for `pending` and `submitting`, re-dispatch `ApplyWebhookEvent` for stale `received` events, per-row error isolation.
 - **FR-014**: The Pixelforge GET MUST reuse the client's base URL, key handling and 10 s timeout from 003 (key only in `Authorization`, never logged).
 - **FR-015**: Logs MUST contain event ids and generation uuids only; never the secret, the signature header, the API key, prompts or payloads.
-- **FR-016**: The timeline MUST be readable through `WebhookEvent` and `Generation::webhookEvents()` with the helpers named in User Story 6; no UI.
+- **FR-016**: The timeline MUST be readable through `WebhookEvent` and `Generation::webhookEvents()` with the fields named in User Story 6 and `WebhookEventStatus::label()`; no duplicate helpers or UI.
 - **FR-017**: No new package, no interface with one implementation, no scheduler or cron entry (the app hibernates), no change to the applier or the generations table.
 
 ### Key Entities
 
 - **WebhookEvent**: one stored event, its payload, outcome and delivery count; belongs to a generation when known.
-- **WebhookEventStatus**: enum `received`, `processed`, `ignored_stale`, `unknown_generation`.
+- **WebhookEventStatus**: enum `received`, `processed`, `ignored_stale`, `unknown_generation`, `failed`.
 - **WebhookSignature**: pure verifier.
 
 ## Success Criteria *(mandatory)*
@@ -179,13 +183,12 @@ Pixelforge POSTs an event. The app checks the signature on the raw body, stores 
 - 006-balances-security: ledger and holds (they hook into settlement later), extra throttles, audit trail.
 - 007-deploy-reviewer: registering the webhook URL and secret at Pixelforge, production queue worker.
 - Replaying or deleting stored events, an admin screen for events, retention or pruning of `webhook_events`.
-- Recording poll results in the timeline (see Open questions).
 
-## Open questions
+## Resolved questions
 
-1. **`duplicate` as a status.** The brief lists `duplicate` among statuses; because "one row per event_id" is required and the unique index forbids a second row, I made it a count (`deliveries`) with `isDuplicated()`, so the outcome of the first delivery stays visible. Default taken: no `duplicate` status value. Say so if you want it stored.
+1. **`duplicate` as a status.** Resolved: one row per event id, with `deliveries` read directly by 005. No `duplicate` status or duplicate helper methods; the original outcome stays visible.
 2. **Extra `received` status.** The row exists before the job runs, so it needs an initial state. Default: `received`.
-3. **Poll results in the timeline?** Catch-up repairs are invisible to the History timeline today. Adding a synthetic row (`event_id = poll_<uuid>`) is easy but muddies the "webhook events" table. Default: not recorded; the generation's own `updated_at` shows it.
+3. **Poll results in the timeline.** Resolved: each poll that changes status records a processed `source = poll` event in the same transaction as the generation change, keyed by `poll_<generation uuid>_<status>`. Unique event ids prevent duplicate poll entries.
 4. **Retention.** `payload` stores the full generation object (prompt, signed image URL). Default: keep forever (small volume, take-home); a prune job can come later.
-5. **Throttle value.** Default 300 requests per minute per IP on the route; Laravel Cloud may present proxy IPs, so keep it high or drop it if you prefer.
+5. **Throttle value.** Resolved: 300 requests per minute per client IP. `TRUSTED_PROXIES` defaults empty locally and in tests; configure Laravel Cloud's documented trusted proxy setting in production during 007.
 6. **Missing secret behaviour.** Default 500 and a log line; the alternative (400) would be indistinguishable from a bad signature in Pixelforge's delivery log.

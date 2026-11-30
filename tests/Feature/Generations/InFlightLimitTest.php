@@ -2,6 +2,7 @@
 
 use App\Models\Generation;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
@@ -9,6 +10,8 @@ beforeEach(function () {
     Http::preventStrayRequests();
     Http::fake(['*/pricing' => Http::response(pricingFixture())]);
     Queue::fake();
+    // Catch-up is already scheduled; these tests isolate submission dispatch.
+    Cache::put('catch-up-generations', true, 60);
 });
 
 it('counts all unfinished states and rejects a third generation', function (string $state) {
