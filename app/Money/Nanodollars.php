@@ -16,11 +16,6 @@ final class Nanodollars
         return ($nano < 0 ? '-' : '').abs(intdiv($nano, 1_000_000_000)).'.'.str_pad((string) abs($nano % 1_000_000_000), 9, '0', STR_PAD_LEFT);
     }
 
-    public static function parseUsd(string $usd): int
-    {
-        return self::parseDecimal($usd, 9);
-    }
-
     private static function parseDecimal(string $value, int $places): int
     {
         $name = $places === 3 ? 'Rate' : 'Cost';

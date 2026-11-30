@@ -1,3 +1,5 @@
+_Parked: built and reviewed, kept on branch 008-admin-report; removed from main by owner decision 2026-11-30 to keep the submission lean._
+
 # Feature Specification: Admin Report
 
 **Feature Branch**: `008-admin-report`
