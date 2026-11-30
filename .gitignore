@@ -48,3 +48,5 @@ yarn-error.log
 .impeccable/questions/
 
 /.playwright-mcp/
+/tests/Browser/Screenshots/
+/tests/Browser/Traces/
