@@ -8,10 +8,13 @@ use App\Models\Generation;
 use App\Models\WebhookEvent;
 use App\Pixelforge\InvalidSnapshot;
 use App\Webhooks\RecordWebhookEvent;
+use Illuminate\Events\CallQueuedListener;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+
+beforeEach(fn () => Queue::fake([CallQueuedListener::class]));
 
 function applyStoredWebhook(WebhookEvent $event): void
 {

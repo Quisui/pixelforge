@@ -32,7 +32,7 @@ final class GenerationResource extends JsonResource
             'image' => ['kind' => $image?->source->value ?? 'none', 'url' => $image?->url],
             'error' => $this->status === GenerationStatus::Failed ? ['code' => $this->error_code, 'message' => $this->error_message] : null,
             'created_at' => $this->created_at->utc()->toIso8601String(), 'completed_at' => $this->completed_at?->utc()->toIso8601String(),
-            'events' => [],
+            'events' => WebhookEventResource::collection($this->whenLoaded('webhookEvents', default: collect())),
         ];
     }
 }

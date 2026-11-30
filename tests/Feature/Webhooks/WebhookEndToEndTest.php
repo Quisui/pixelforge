@@ -4,9 +4,12 @@ use App\Enums\GenerationStatus;
 use App\Enums\WebhookEventStatus;
 use App\Models\Generation;
 use App\Models\WebhookEvent;
+use Illuminate\Events\CallQueuedListener;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 
 it('settles a signed delivery through the sync queue once despite duplicate HTTP deliveries', function () {
+    Queue::fake([CallQueuedListener::class]);
     config(['services.pixelforge.webhook_secret' => 'whsec_test', 'queue.default' => 'sync']);
     Http::preventStrayRequests();
     Http::fake();

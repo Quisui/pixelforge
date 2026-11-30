@@ -14,9 +14,9 @@ export type EstimateState =
     | { kind: 'error' }
     | { kind: 'ready'; range: EstimateRange };
 export type EventRow = {
-    event_id: string;
     type: string;
     outcome_label: string;
+    source: 'webhook' | 'poll';
     deliveries: number;
     first_received_at: string;
     last_received_at: string;

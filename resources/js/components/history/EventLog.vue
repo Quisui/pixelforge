@@ -10,11 +10,13 @@ defineProps<{ events: EventRow[] }>();
             No events received. Status is also checked by polling.
         </p>
         <ol v-else class="space-y-3 border-l pl-4 text-sm">
-            <li v-for="event in events.slice(0, 20)" :key="event.event_id">
+            <li v-for="(event, index) in events.slice(0, 20)" :key="index">
                 <LocalTime :iso="event.first_received_at" /> ·
                 {{ event.type }} · {{ event.outcome_label
-                }}<span v-if="event.deliveries > 1">
-                    · received {{ event.deliveries }} times</span
+                }}<span v-if="event.source === 'poll'">
+                    · recovered by polling</span
+                ><span v-if="event.deliveries > 1">
+                    · delivered {{ event.deliveries }} times</span
                 >
             </li>
         </ol>
@@ -23,11 +25,13 @@ defineProps<{ events: EventRow[] }>();
                 Show all {{ events.length }} events
             </summary>
             <ol start="21" class="mt-3 space-y-3 border-l pl-4 text-sm">
-                <li v-for="event in events.slice(20)" :key="event.event_id">
+                <li v-for="(event, index) in events.slice(20)" :key="index">
                     <LocalTime :iso="event.first_received_at" /> ·
                     {{ event.type }} · {{ event.outcome_label
-                    }}<span v-if="event.deliveries > 1">
-                        · received {{ event.deliveries }} times</span
+                    }}<span v-if="event.source === 'poll'">
+                        · recovered by polling</span
+                    ><span v-if="event.deliveries > 1">
+                        · delivered {{ event.deliveries }} times</span
                     >
                 </li>
             </ol>
