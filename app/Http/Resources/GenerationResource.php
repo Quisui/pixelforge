@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\GenerationStatus;
+use App\Enums\PixelforgeErrorCode;
 use App\Generations\Receipt;
 use App\Models\Generation;
 use App\Money\Charge;
@@ -30,7 +31,7 @@ final class GenerationResource extends JsonResource
             'marker' => $this->status === GenerationStatus::Succeeded ? Receipt::marker($this->resource) : null,
             'receipt' => Receipt::fromGeneration($this->resource),
             'image' => ['kind' => $image?->source->value ?? 'none', 'url' => $image?->url],
-            'error' => $this->status === GenerationStatus::Failed ? ['code' => $this->error_code, 'message' => $this->error_message] : null,
+            'error' => $this->status === GenerationStatus::Failed ? ['code' => $this->error_code, 'message' => PixelforgeErrorCode::fromResponse($this->error_code)->userMessage()] : null,
             'created_at' => $this->created_at->utc()->toIso8601String(), 'completed_at' => $this->completed_at?->utc()->toIso8601String(),
             'events' => WebhookEventResource::collection($this->whenLoaded('webhookEvents', default: collect())),
         ];

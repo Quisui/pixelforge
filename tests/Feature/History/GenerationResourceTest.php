@@ -33,3 +33,16 @@ it('includes the user receipt marker and private image for success', function ()
         ->and($data['marker'])->toBe(['basis_points' => 10000, 'verdict' => 'within'])
         ->and($data['image'])->toBe(['kind' => 'provider', 'url' => 'https://images.test/a.png']);
 });
+
+it('shows only safe code-specific errors for previously stored provider text', function (?string $code, string $expected) {
+    $generation = Generation::factory()->failed()->create(['error_code' => $code, 'error_message' => 'private provider text']);
+    $request = Request::create('/history');
+    $request->setUserResolver(fn () => User::findOrFail($generation->user_id));
+    $data = (new GenerationResource($generation))->resolve($request);
+    expect($data['error'])->toBe(['code' => $code, 'message' => $expected]);
+})->with([
+    ['content_policy_violation', 'The prompt was rejected. Change it and try again.'],
+    ['unconfirmed_submit', 'Submission could not be confirmed. Please retry.'],
+    ['new_code', 'Generation could not be submitted. Please try again.'],
+    [null, 'Generation could not be submitted. Please try again.'],
+]);

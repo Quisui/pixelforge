@@ -50,10 +50,7 @@ it('keeps line totals and stored charge exact across options and token counts', 
             foreach ([0, 1, 17, 1001, 8000, 1000000] as $tokens) {
                 $usage = new TokenUsage($tokens, $tokens + 1, $tokens * 2, $tokens * 3);
                 $cost = $usage->cost(new Rates(5000, 10000, 40000, 12500));
-                $g = receiptGeneration(['size' => $size, 'quality' => $quality, 'usage' => [
-                    'input_text_tokens' => $usage->text, 'input_image_tokens' => $usage->image,
-                    'output_tokens' => $usage->output, 'reasoning_tokens' => $usage->reasoning,
-                ], 'provider_cost_nano' => $cost, 'charged_cents' => Charge::chargeCents($cost)]);
+                $g = receiptGeneration(['size' => $size, 'quality' => $quality, 'usage' => $usage->toArray(), 'provider_cost_nano' => $cost, 'charged_cents' => Charge::chargeCents($cost)]);
                 $receipt = Receipt::fromGeneration($g);
                 $parse = fn (string $money): int => (int) str_replace(['$', '.'], '', $money);
                 expect(array_sum(array_map($parse, array_column($receipt['lines'], 'amount'))))->toBe($parse($receipt['subtotal']))
@@ -61,7 +58,7 @@ it('keeps line totals and stored charge exact across options and token counts', 
             }
         }
     }
-    $zero = Receipt::fromGeneration(receiptGeneration(['usage' => array_fill_keys(['input_text_tokens', 'input_image_tokens', 'output_tokens', 'reasoning_tokens'], 0), 'provider_cost_nano' => 0, 'charged_cents' => 0]));
+    $zero = Receipt::fromGeneration(receiptGeneration(['usage' => array_fill_keys(TokenUsage::KEYS, 0), 'provider_cost_nano' => 0, 'charged_cents' => 0]));
     expect($zero['lines'][0]['amount'])->toBe('$0.000000000');
 });
 

@@ -83,3 +83,27 @@ it('treats network errors server failures and malformed success as unknown outco
     ['503', OutcomeUnknown::class], ['json', OutcomeUnknown::class], ['scalar', OutcomeUnknown::class],
     ['status', InvalidSnapshot::class],
 ]);
+
+it('fetches public pricing with the same JSON timeout contract and no credentials', function () {
+    Http::fake(function (Request $request, array $options) {
+        expect($request->url())->toBe('https://example.test/v1/pricing')
+            ->and($request->method())->toBe('GET')
+            ->and($request->hasHeader('Accept', 'application/json'))->toBeTrue()
+            ->and($request->hasHeader('Authorization'))->toBeFalse()
+            ->and($request->hasHeader('Idempotency-Key'))->toBeFalse()
+            ->and($options['timeout'])->toBe(10);
+
+        return Http::response(pricingFixture());
+    });
+    expect((new PixelforgeClient)->pricing())->toBe(pricingFixture());
+    Http::assertSentCount(1);
+});
+
+it('maps pricing HTTP failures through the safe provider exception contract', function (int $status, string $code, string $exceptionClass) {
+    Http::fake(['*' => Http::response(['error' => ['code' => $code, 'message' => 'test-secret']], $status)]);
+    expect(fn () => (new PixelforgeClient)->pricing())->toThrow($exceptionClass);
+})->with([
+    [401, 'invalid_api_key', PixelforgeRejected::class],
+    [503, 'overloaded', PixelforgeRejected::class],
+    [500, 'overloaded', OutcomeUnknown::class],
+]);

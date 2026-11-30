@@ -11,6 +11,7 @@ use App\Pixelforge\InvalidSnapshot;
 use App\Pixelforge\OutcomeUnknown;
 use App\Pixelforge\PixelforgeClient;
 use App\Pixelforge\PixelforgeRejected;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -34,8 +35,6 @@ class SubmitGeneration implements ShouldBeUnique, ShouldQueue
 
     private const CONFIRMATION_WINDOW_SECONDS = 3600;
 
-    private const UNCONFIRMED_MESSAGE = 'Submission could not be confirmed. Please retry.';
-
     public int $uniqueFor = 400;
 
     public int $tries = 0;
@@ -43,6 +42,17 @@ class SubmitGeneration implements ShouldBeUnique, ShouldQueue
     public int $timeout = self::TIMEOUT;
 
     public function __construct(public Generation $generation) {}
+
+    public function retryUntil(): CarbonImmutable
+    {
+        return $this->generation->created_at->addSeconds(self::CONFIRMATION_WINDOW_SECONDS);
+    }
+
+    /** @return list<int> */
+    public function backoff(): array
+    {
+        return [5, 10, 20, 40, 80, 160, self::MAX_DELAY];
+    }
 
     public function uniqueId(): string
     {
@@ -55,6 +65,12 @@ class SubmitGeneration implements ShouldBeUnique, ShouldQueue
         return [(new WithoutOverlapping($this->generation->id))->releaseAfter(5)->expireAfter(60)];
     }
 
+    /**
+     * State      | Retryable       | Definitive       | Unknown
+     * Pending    | Retry up to cap | Fail at zero     | Confirm by replay
+     * Submitting | Replay          | Fail if no work* | Replay until deadline
+     * * Policy, validation and daily-limit codes guarantee no work; other codes remain unknown.
+     */
     public function handle(PixelforgeClient $client, GenerationStateApplier $applier, SubmissionRecorder $recorder): void
     {
         $this->generation->refresh();
@@ -138,7 +154,7 @@ class SubmitGeneration implements ShouldBeUnique, ShouldQueue
 
     private function failUnconfirmed(SubmissionRecorder $recorder): void
     {
-        if ($recorder->failSubmission($this->generation, 'unconfirmed_submit', self::UNCONFIRMED_MESSAGE)) {
+        if ($recorder->failSubmission($this->generation, PixelforgeErrorCode::UnconfirmedSubmit->value, PixelforgeErrorCode::UnconfirmedSubmit->userMessage())) {
             Log::error('Pixelforge submission unconfirmed.', ['generation_id' => $this->generation->id]);
         }
     }

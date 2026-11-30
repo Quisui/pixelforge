@@ -30,12 +30,13 @@ final class SecurityHeaders
     private function policy(): string
     {
         $disk = config('filesystems.generation_images_disk');
+        $provider = $this->origin(config()->string('services.pixelforge.base_url'));
         $bucket = $this->origin(config("filesystems.disks.{$disk}.url", ''));
         $dev = Vite::isRunningHot() ? $this->origin(trim(File::get(Vite::hotFile()))) : '';
         $socket = str_replace(['https://', 'http://'], ['wss://', 'ws://'], $dev);
 
         return "default-src 'self'; script-src 'self' 'nonce-".Vite::cspNonce()."' {$dev}; "
-            ."style-src 'self' 'unsafe-inline' {$dev}; img-src 'self' data: https://pixelforge.promptedit.dev {$bucket}; "
+            ."style-src 'self' 'unsafe-inline' {$dev}; img-src 'self' data: {$provider} {$bucket}; "
             ."font-src 'self' data: {$dev}; connect-src 'self' {$dev} {$socket}; "
             ."object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
     }

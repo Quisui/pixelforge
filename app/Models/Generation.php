@@ -49,6 +49,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['prompt', 'size', 'quality', 'reference_images'])]
 class Generation extends Model
 {
+    public const MAX_IN_FLIGHT = 2;
+
+    public const MAX_REFERENCES = 4;
+
     /** @use HasFactory<GenerationFactory> */
     use HasFactory, HasUuids;
 

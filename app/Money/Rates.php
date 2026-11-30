@@ -21,7 +21,7 @@ final readonly class Rates
     public static function fromApi(array $rates): self
     {
         $parsed = [];
-        foreach (['input_text_tokens', 'input_image_tokens', 'output_tokens', 'reasoning_tokens'] as $key) {
+        foreach (TokenUsage::KEYS as $key) {
             if (! isset($rates[$key]) || ! is_string($rates[$key])) {
                 throw new InvalidArgumentException("Missing or non-string rate: {$key}.");
             }

@@ -15,7 +15,7 @@ beforeEach(function () {
 it('fetches pricing without authentication and caches the raw JSON for ten minutes', function () {
     $payload = pricingFixture();
     Http::fake(['https://example.test/v1/pricing' => Http::response($payload)]);
-    $source = new PricingSource;
+    $source = app(PricingSource::class);
 
     expect($source->get()->rates->text)->toBe(5000)
         ->and($source->get()->rates->text)->toBe(5000)
@@ -44,7 +44,7 @@ it('does not cache HTTP failures or invalid payloads and recovers on the next fe
     };
     $sequence->push($payload);
     Http::fake(['https://example.test/v1/pricing' => $sequence]);
-    $source = new PricingSource;
+    $source = app(PricingSource::class);
 
     expect(fn () => $source->get())->toThrow(PricingUnavailable::class)
         ->and(Cache::has('pixelforge.pricing'))->toBeFalse()
@@ -55,14 +55,14 @@ it('does not cache HTTP failures or invalid payloads and recovers on the next fe
 it('maps connection failures to pricing unavailability without caching them', function () {
     Http::fake(['https://example.test/v1/pricing' => Http::failedConnection()]);
 
-    expect(fn () => (new PricingSource)->get())->toThrow(PricingUnavailable::class)
+    expect(fn () => (app(PricingSource::class))->get())->toThrow(PricingUnavailable::class)
         ->and(Cache::has('pixelforge.pricing'))->toBeFalse();
 });
 
 it('parses and validates raw cached pricing on every read', function () {
     Cache::put('pixelforge.pricing', ['rates' => []], 600);
 
-    expect(fn () => (new PricingSource)->get())->toThrow(PricingUnavailable::class);
+    expect(fn () => (app(PricingSource::class))->get())->toThrow(PricingUnavailable::class);
     Http::assertNothingSent();
 });
 
@@ -71,7 +71,7 @@ it('refreshes cached rates when pricing changes', function () {
     $changed = $payload;
     $changed['rates']['input_text_tokens'] = '100.00';
     Http::fake(['https://example.test/v1/pricing' => Http::sequence()->push($payload)->push($changed)]);
-    $source = new PricingSource;
+    $source = app(PricingSource::class);
 
     expect($source->get()->rates->text)->toBe(5000);
     $this->travel(11)->minutes();

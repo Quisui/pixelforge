@@ -35,9 +35,9 @@ enum GenerationStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'queued',
-            self::Submitting => 'Confirming...',
-            default => $this->value,
+            self::Pending => 'Queued',
+            self::Submitting => 'Confirming…',
+            default => ucfirst($this->value),
         };
     }
 }

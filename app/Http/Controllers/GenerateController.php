@@ -26,7 +26,7 @@ final class GenerateController extends Controller
         return Inertia::render('Generate', [
             'defaults' => ['prompt' => '', 'size' => '1024x1024', 'quality' => 'medium', 'reference_images' => []],
             'prefill' => $prefill, 'inFlightCount' => $request->user()->generations()->inFlight()->count(),
-            'maxInFlight' => 2, 'maxReferences' => 4, 'isAdmin' => $admin,
+            'maxInFlight' => Generation::MAX_IN_FLIGHT, 'maxReferences' => Generation::MAX_REFERENCES, 'isAdmin' => $admin,
             'simulateKeywords' => $admin ? ['[succeed]', '[fail]', '[slow]', '[duplicate]', '[blocked]', '[overloaded]'] : [],
         ]);
     }

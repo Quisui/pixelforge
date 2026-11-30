@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\SubmitGeneration;
 use App\Models\Generation;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
@@ -38,13 +39,17 @@ it('prefills exactly four fields for owner or admin and refuses others', functio
 });
 
 it('keeps the page usable at the inflight limit and enforces it on submit', function () {
-    Http::fake();
+    Http::preventStrayRequests();
+    Http::fake(['*/pricing' => Http::response(pricingFixture())]);
     Queue::fake();
     $user = User::factory()->withCredits()->create();
     Generation::factory()->count(2)->for($user)->create();
     $this->actingAs($user)->get('/generate')->assertOk();
     $this->postJson('/generations', generationInput())->assertUnprocessable()->assertJsonValidationErrors('prompt');
-    Http::assertNothingSent();
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => $request->method() === 'GET' && str_ends_with($request->url(), '/pricing'));
+    expect($user->generations()->count())->toBe(2);
+    Queue::assertNotPushed(SubmitGeneration::class);
 });
 
 it('accepts only https reference URLs without an allow-list', function () {

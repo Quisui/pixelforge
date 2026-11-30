@@ -31,3 +31,16 @@ it('uses only the supplied frozen rates for each token type', function () {
 it('rejects negative token counts', function (int $text, int $image, int $output, int $reasoning) {
     expect(fn () => new TokenUsage($text, $image, $output, $reasoning))->toThrow(InvalidArgumentException::class);
 })->with([[-1, 0, 0, 0], [0, -1, 0, 0], [0, 0, -1, 0], [0, 0, 0, -1]]);
+
+it('round trips provider token counts without storing the redundant total', function () {
+    $tokens = ['input_text_tokens' => 115, 'input_image_tokens' => 1530, 'output_tokens' => 6450, 'reasoning_tokens' => 8000];
+    $usage = TokenUsage::fromApi($tokens + ['total_tokens' => 16095]);
+    expect($usage->toArray())->toBe($tokens)
+        ->and($usage->cost(new Rates(5000, 10000, 40000, 12500)))->toBe(373875000);
+});
+
+it('rejects missing or noninteger API token counts', function (mixed $value) {
+    expect(fn () => TokenUsage::fromApi([
+        'input_text_tokens' => $value, 'input_image_tokens' => 0, 'output_tokens' => 0, 'reasoning_tokens' => 0,
+    ]))->toThrow(InvalidArgumentException::class);
+})->with([null, -1, '1', 1.5, true]);

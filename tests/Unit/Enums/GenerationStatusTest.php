@@ -9,6 +9,6 @@ it('orders local states and labels pending and unknown outcomes clearly', functi
         ->and($status->isFinal())->toBe($rank === 4)
         ->and($status->isInFlight())->toBe($rank < 4);
 })->with([
-    ['pending', 0, 'queued'], ['submitting', 1, 'Confirming...'], ['queued', 2, 'queued'],
-    ['processing', 3, 'processing'], ['succeeded', 4, 'succeeded'], ['failed', 4, 'failed'],
+    ['pending', 0, 'Queued'], ['submitting', 1, 'Confirming…'], ['queued', 2, 'Queued'],
+    ['processing', 3, 'Processing'], ['succeeded', 4, 'Succeeded'], ['failed', 4, 'Failed'],
 ]);

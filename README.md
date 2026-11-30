@@ -14,7 +14,7 @@ Each generation UUID is also its provider idempotency key. Retries reuse the sam
 
 ### Forward-only states
 
-Generations move from queued to processing to succeeded or failed. Internal pending and submitting states track dispatch and uncertain outcomes; submitting displays "Confirming...". One state applier rejects stale transitions and prevents final states from changing. A network timeout cannot prove failure, so the job replays the same submission to resolve it.
+Generations move from queued to processing to succeeded or failed. Internal pending and submitting states track dispatch and uncertain outcomes; submitting displays "Confirming…". One state applier rejects stale transitions and prevents final states from changing. A network timeout cannot prove failure, so the job replays the same submission to resolve it.
 
 ### Queued webhooks
 
@@ -73,7 +73,7 @@ php artisan reviewer:create --examples
 
 The default login is `reviewer@pixelforge.test`; `REVIEWER_EMAIL` can override it. This email is reserved against registration and profile email changes. The command grants admin access and tops up $10 once. It prints a generated 24-character password once. If `REVIEWER_PASSWORD` is configured, it uses that password without printing it. Re-runs preserve the password unless configured or `--reset-password` is passed. Promoting an existing normal account requires `--force` and always resets its password. Every successful run revokes the reviewer's sessions and remember token.
 
-Examples use `1024x1024` and `low`, the cheapest combination in the pricing table. Each uses "A lighthouse on a cliff at dawn, oil painting" plus one of `[succeed]`, `[fail]`, `[duplicate]`, `[slow]`. They run through the normal generation action and hold credits. The command waits up to 300 seconds for slots, never exceeding two in flight. A timeout reports missing keywords and exits unsuccessfully; re-run to submit only missing examples. Failed `unknown_outcome` examples may be retried. Use `--timeout=<seconds>` to change the wait bound.
+Examples use `1024x1024` and `low`, the cheapest combination in the pricing table. Each uses "A lighthouse on a cliff at dawn, oil painting" plus one of `[succeed]`, `[fail]`, `[duplicate]`, `[slow]`. They run through the normal generation action and hold credits. The command waits up to 300 seconds for slots, never exceeding two in flight. A timeout reports missing keywords and exits unsuccessfully; re-run to submit only missing examples. Failed `unconfirmed_submit` examples may be retried. Use `--timeout=<seconds>` to change the wait bound.
 
 ## Known limits
 

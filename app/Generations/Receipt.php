@@ -27,6 +27,7 @@ final class Receipt
             $rate = Nanodollars::parseRate($generation->rates[$key]);
             $providerLine = $tokens * $rate;
             $providerTotal += $providerLine;
+            // Exact 5/4 markup needs provider nanodollars divisible by four.
             $exact = $exact && $providerLine % 4 === 0;
             $lines[] = ['label' => $label, 'tokens' => $tokens,
                 'rate' => self::money(intdiv($rate * 5 * 1_000_000, 4)),

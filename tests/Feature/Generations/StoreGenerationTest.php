@@ -5,6 +5,7 @@ use App\Jobs\SubmitGeneration;
 use App\Models\Generation;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
@@ -20,7 +21,7 @@ it('creates a pending generation with the exact estimate and queues one send aft
     $user = User::factory()->withCredits()->create();
     $response = $this->actingAs($user)->postJson('/generations', generationInput())->assertCreated();
     $generation = Generation::sole();
-    $response->assertExactJson(['id' => $generation->id, 'status' => 'pending', 'label' => 'queued']);
+    $response->assertExactJson(['id' => $generation->id, 'status' => 'pending', 'label' => 'Queued']);
     expect($generation->user_id)->toBe($user->id)->and($generation->status)->toBe(GenerationStatus::Pending)
         ->and($generation->prompt)->toBe(str_repeat('a', 400))
         ->and($generation->size->value)->toBe('1536x1024')->and($generation->quality->value)->toBe('high')
@@ -32,7 +33,7 @@ it('creates a pending generation with the exact estimate and queues one send aft
 });
 
 it('redirects an Inertia submission to History with the new id', function () {
-    $this->actingAs(User::factory()->withCredits()->create())->from('/dashboard')->post('/generations', generationInput(), ['X-Inertia' => 'true'])
+    $this->actingAs(User::factory()->withCredits()->create())->from('/generate')->post('/generations', generationInput(), ['X-Inertia' => 'true'])
         ->assertRedirect('/history')->assertSessionHas('generation_id', fn ($id) => $id === Generation::sole()->id);
 });
 
@@ -94,3 +95,22 @@ it('requires reference images to be a JSON list on both endpoints', function (st
 })->with(['/generations', '/estimate'])->with([
     [['named' => 'https://example.test/image.png']], [[1 => 'https://example.test/image.png']],
 ]);
+
+it('redirects pricing outages back to the form for Inertia and HTML submissions', function (array $headers) {
+    Http::fake(['*/pricing' => Http::failedConnection()]);
+    $this->actingAs(User::factory()->withCredits()->create())->from('/generate')
+        ->post('/generations', generationInput(), $headers)->assertRedirect('/generate')
+        ->assertSessionHasErrors(['prompt' => 'Pricing is temporarily unavailable. Try again shortly.']);
+    expect(Generation::count())->toBe(0);
+    Queue::assertNothingPushed();
+})->with([[['X-Inertia' => 'true']], [[]]]);
+
+it('fetches pricing before opening the generation transaction', function () {
+    $level = DB::transactionLevel();
+    Http::fake(['*/pricing' => function () use ($level) {
+        expect(DB::transactionLevel())->toBe($level);
+
+        return Http::response(pricingFixture());
+    }]);
+    $this->actingAs(User::factory()->withCredits()->create())->postJson('/generations', generationInput())->assertCreated();
+});

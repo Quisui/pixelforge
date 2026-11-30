@@ -4,9 +4,11 @@ namespace App\Reviewer;
 
 use App\Credits\InsufficientCredits;
 use App\Enums\GenerationStatus;
+use App\Enums\PixelforgeErrorCode;
 use App\Enums\Quality;
 use App\Enums\Size;
 use App\Generations\CreateGeneration;
+use App\Models\Generation;
 use App\Models\User;
 use App\Pricing\PricingUnavailable;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,13 +30,13 @@ final class ExampleRuns
         foreach (self::KEYWORDS as $keyword) {
             $existing = $user->generations()->where('prompt', 'like', '%'.$keyword.'%')
                 ->where(fn (Builder $query) => $query->where('status', '!=', GenerationStatus::Failed)
-                    ->orWhereNull('error_code')->orWhere('error_code', '!=', 'unknown_outcome'))->first();
+                    ->orWhereNull('error_code')->orWhere('error_code', '!=', PixelforgeErrorCode::UnconfirmedSubmit->value))->first();
             if ($existing !== null) {
                 $rows[] = [$keyword, 'skipped', $existing->id];
 
                 continue;
             }
-            while ($reason === null && $user->generations()->inFlight()->count() >= 2) {
+            while ($reason === null && $user->generations()->inFlight()->count() >= Generation::MAX_IN_FLIGHT) {
                 $remaining = now()->diffInSeconds($deadline, false);
                 if ($remaining <= 0) {
                     $reason = 'Timed out waiting for an example slot.';

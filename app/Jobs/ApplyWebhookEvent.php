@@ -19,6 +19,7 @@ class ApplyWebhookEvent implements ShouldQueue
 {
     use Queueable;
 
+    // Durable attempts bound recovery across dispatches; tries bounds each queue job.
     public const MAX_ATTEMPTS = 5;
 
     private const FAILURE_MESSAGE = 'Webhook event could not be applied.';
@@ -58,6 +59,7 @@ class ApplyWebhookEvent implements ShouldQueue
                 return null;
             }
 
+            // Savepoint rolls back generation writes while the outer transaction keeps the retry count.
             try {
                 DB::transaction(function () use ($applier, $generation, $event): void {
                     $object = data_get($event->payload, 'data.object');
@@ -73,7 +75,6 @@ class ApplyWebhookEvent implements ShouldQueue
                     $event->save();
                 });
             } catch (Throwable $exception) {
-                // Keep retry counts while rolling back every generation and outcome write.
                 $event->refresh();
                 $event->apply_attempts++;
                 if ($event->apply_attempts >= self::MAX_ATTEMPTS) {

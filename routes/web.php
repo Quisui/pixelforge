@@ -25,7 +25,6 @@ Route::post('generations', [GenerationController::class, 'store'])
 Route::middleware(['auth'])->group(function () {
     Route::get('credits', [CreditController::class, 'index'])->name('credits.index');
     Route::post('credits/purchase', [CreditController::class, 'purchase'])->middleware('throttle:purchase')->name('credits.purchase');
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
     Route::get('generate', GenerateController::class)->name('generate');
     Route::get('history', HistoryController::class)->name('history');
 });

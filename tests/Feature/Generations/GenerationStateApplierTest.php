@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Queue::fake([CallQueuedListener::class]);
-    $this->applier = new GenerationStateApplier;
+    $this->applier = app(GenerationStateApplier::class);
     $this->recorder = new SubmissionRecorder($this->applier);
 });
 
@@ -43,7 +43,7 @@ it('settles provider failure at zero with errors and a completion timestamp', fu
         ->and($generation->completed_at)->not->toBeNull()
         ->and($generation->usage)->toBeNull()
         ->and($generation->error_code)->toBe('content_policy_violation')
-        ->and($generation->error_message)->toBe('Rejected by provider.');
+        ->and($generation->error_message)->toBe('The prompt was rejected. Change it and try again.');
 });
 
 it('never modifies terminal rows including updated_at', function (string $final, string $later) {
@@ -153,3 +153,13 @@ it('keeps the provider completion day even when finalization happens after UTC m
     $this->applier->apply($generation, $snapshot);
     expect($generation->refresh()->completed_at->toIso8601String())->toBe('2026-11-01T23:59:59+00:00');
 });
+
+it('never charges failed snapshots even with billable usage', function (int $output) {
+    $generation = Generation::factory()->create();
+    $payload = generationFixture('succeeded');
+    $payload['status'] = 'failed';
+    $payload['usage']['output_tokens'] = $output;
+    $this->applier->apply($generation, GenerationSnapshot::fromApi($payload));
+    expect($generation->refresh()->charged_cents)->toBe(0)
+        ->and($generation->provider_cost_nano)->toBe(0)->and($generation->usage)->toBeNull();
+})->with([0, 1, 6450]);
