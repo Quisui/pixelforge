@@ -9,7 +9,7 @@ beforeEach(function () {
     Http::preventStrayRequests();
     Http::fake(['*/pricing' => Http::response(pricingFixture())]);
     Queue::fake();
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(User::factory()->withCredits()->create());
 });
 
 it('keeps exactly the same prompt for estimate and persisted submission', function () {

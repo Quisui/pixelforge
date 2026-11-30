@@ -2,6 +2,7 @@
 
 namespace App\Generations;
 
+use App\Credits\CreditLedger;
 use App\Enums\GenerationStatus;
 use App\Events\GenerationFinalized;
 use App\Models\Generation;
@@ -62,6 +63,7 @@ final class GenerationStateApplier
             }
             $locked->save();
             if ($status->isFinal()) {
+                app(CreditLedger::class)->settle($locked);
                 GenerationFinalized::dispatch($locked);
             }
 

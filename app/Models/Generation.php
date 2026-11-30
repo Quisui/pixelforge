@@ -70,6 +70,12 @@ class Generation extends Model
         $query->whereIn('status', array_filter(GenerationStatus::cases(), fn (GenerationStatus $status) => $status->isInFlight()));
     }
 
+    /** @return HasMany<CreditEntry, $this> */
+    public function creditEntries(): HasMany
+    {
+        return $this->hasMany(CreditEntry::class);
+    }
+
     public function image(?User $viewer): ?GenerationImage
     {
         return GenerationImage::for($this, $viewer);

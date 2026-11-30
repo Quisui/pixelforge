@@ -15,7 +15,7 @@ beforeEach(function () {
 });
 
 it('counts all unfinished states and rejects a third generation', function (string $state) {
-    $user = User::factory()->create();
+    $user = User::factory()->withCredits()->create();
     Generation::factory()->for($user)->{$state}()->count(2)->create();
     $this->actingAs($user)->postJson('/generations', generationInput())->assertUnprocessable()
         ->assertJsonPath('errors.prompt.0', 'You already have 2 generations in progress. Wait for one to finish.');
@@ -24,7 +24,7 @@ it('counts all unfinished states and rejects a third generation', function (stri
 })->with(['pending', 'submitting', 'queued', 'processing']);
 
 it('ignores final rows and other users when counting in-flight work', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withCredits()->create();
     Generation::factory()->for($user)->processing()->create();
     Generation::factory()->for($user)->succeeded()->count(3)->create();
     Generation::factory()->for($user)->failed()->count(2)->create();

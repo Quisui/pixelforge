@@ -45,17 +45,21 @@
 ## Phase 6: Buy credits (US4)
 
 - [ ] T022 [US4] Test `tests/Feature/Credits/PurchaseTest.php`: pack 10 + token -> one topup 1000 with the token, 201 JSON with `available_cents`, Inertia redirect back with success flash; same token again -> 200, `added:false`, still one entry; 20 sequential repeats -> one entry; concurrent pair on two connections -> one entry (SC-003); same token by another user -> own entry; pack 7, missing or non-uuid token, amount field sent -> 422 and nothing added; guest 401; unverified 403 or redirect to verify; 7th request in a minute 429.
+_Superseded by rulings B3/B6 (ADR 0001)._
 - [ ] T023 [US4] Create `app/Http/Requests/PurchaseCreditsRequest.php`, `app/Http/Controllers/CreditController@purchase`, route `POST credits/purchase` (`auth`, `verified`, `throttle:purchase`), limiter in `AppServiceProvider`. Make T022 green.
+_Superseded by rulings B3/B6 (ADR 0001)._
 
 ## Phase 7: Credits page backend (US5)
 
 - [ ] T024 [US5] Test `tests/Feature/Credits/CreditsPageTest.php` with `assertInertia`: component `credits/Index`; `balance_cents`, `held_cents` correct after a hold; three packs with cents; `purchase_token` is a uuid and changes per request; entries newest first, 20 per page, only own; another user's entries absent; guest redirected; unverified redirected.
+_Superseded by rulings B3/B6 (ADR 0001)._
 - [ ] T025 [US5] Add `CreditController@index`, route `GET credits`. Make T024 green.
 
 ## Phase 8: Access control (US6)
 
 - [ ] T026 [US6] Test `tests/Feature/Security/AccessPolicyTest.php`: `GenerationPolicy::view` true for owner and admin, false for others and for a non-admin with `is_admin` forged in a request (mass-assignment test: posting `is_admin=1` to profile update leaves it false); `admin` gate true only for admins; a throwaway route with `can:admin` is 403 for a user and 200 for an admin; no route accepts a user or entry id for credits.
 - [ ] T027 [US6] Test `tests/Feature/Security/RouteMiddlewareTest.php`: iterate `Route::getRoutes()`; every route not in an explicit public allow-list (`/`, login, register, password reset, verification links, `/up`, passkey endpoints, webhook route when 004 exists) has `auth`; routes named `estimate`, `credits*`, `generations*` also have `verified` and a `throttle:*` where they mutate.
+_Superseded by rulings B3/B6 (ADR 0001)._
 - [ ] T028 [US6] Register `Gate::define('admin', ...)` in `AppServiceProvider`; fix any route the test flags. Make T026-T027 green.
 
 ## Phase 9: Headers, cookies, secrets (US7)
@@ -69,12 +73,14 @@
 ## Phase 10: Password change (US8)
 
 - [ ] T034 [US8] Test `tests/Feature/Security/PasswordChangeTest.php`: two sessions rows for the user plus one for another user; `PUT settings/password` with the correct current password deletes the user's other session row, keeps the current and the other user's, clears `remember_token`; wrong current password changes nothing and deletes nothing; 2FA secret and passkeys remain; 7th attempt in a minute is 429.
+_Superseded by rulings B3/B6 (ADR 0001)._
 - [ ] T035 [US8] Edit `SecurityController::update` to call `revokeSessions(except: $request->session()->getId())` after the update. Make T034 green.
 
 ## Phase 11: SECURITY.md (US9)
 
 - [ ] T036 [US9] Test `tests/Feature/Security/SecurityDocTest.php`: file exists; contains "aligned with" and the 27001:2022 Annex A table header; does not match `/\b(is|are|fully)\s+(compliant|certified)\b/i`; each table row's code path column names a file that exists (parse backticked paths); contains the strings "email change revokes", "password required to change email", and "Known limits".
 - [ ] T037 [US9] Write `SECURITY.md` (sections in plan; mapping rows: 5.15 and 8.3 policies and gate; 5.17 and 8.5 password rules, uncompromised check in production, 2FA, passkeys, session revocation; 8.2 admin gate; 8.8 `composer audit` and `npm audit` in the gate; 8.12 secrets in env only and never logged; 8.15 audit log of money and admin actions; 8.9 and 8.24 secure cookies, HSTS, headers; 8.25 and 8.28 TDD, static analysis level 7; 5.34 anonymization keeps ledger; 8.20 and 8.26 throttles and CSP). Add the second-factor recommendation and the known limits. Link from `README.md`. Make T036 green.
+_Superseded by rulings B3/B6 (ADR 0001)._
 
 ## Phase 12: Polish
 

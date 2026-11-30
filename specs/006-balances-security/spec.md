@@ -109,6 +109,7 @@
 2. **Given** a non-admin on a route behind the `admin` gate, **Then** 403; an admin gets through. `is_admin` is never mass assignable and never accepted from a request.
 3. **Given** ledger entries, **Then** a user can only read their own (queries are scoped through `$request->user()->creditEntries()`; there is no route taking an entry or user id).
 4. **Given** a table of every route, **Then** a test asserts each non-public route carries `auth` and each money or generation route carries `verified` (a regression net that fails when a route is added without middleware).
+_Superseded by rulings B3/B6 (ADR 0001)._
 
 ---
 
@@ -118,6 +119,7 @@
 
 1. **Given** the limiters, **Then** `estimate` 30/min (exists), `generate` 10/min (003), and new `purchase` 6/min, all per user.
 2. **Given** any web response, **Then** it carries `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment off; `publickey-credentials-*` self for passkeys); and `Strict-Transport-Security` (max-age 1 year, includeSubDomains) only in production over HTTPS.
+_Superseded by rulings B3/B6 (ADR 0001)._
 3. **Given** the CSP, **Then** scripts and styles from the app's own build and the inline theme snippet work through a per-request nonce (`Vite::useCspNonce()`); the Vite dev server origins are added only when the `public/hot` file exists; `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`; images allow `self`, `data:` and the image bucket host (005).
 4. **Given** production configuration, **Then** session cookies are `Secure`, `HttpOnly`, `SameSite=Lax`, and the session is encrypted (config defaults set in code or `.env.example`, asserted by a config test with the production environment).
 5. **Given** an exception, a log line or a Pixelforge call, **Then** the API key and webhook secret never appear (a test fakes a failing client with a known key and asserts the log, exception message and Inertia props do not contain it; shared props are asserted against an allow-list).
@@ -131,6 +133,7 @@
 1. **Given** a user logged in on two browsers, **When** they change their password in one, **Then** the other session is deleted and its remember token invalidated; the current session survives.
 2. **Given** a wrong current password, **Then** nothing changes and no session is revoked.
 3. **Given** the user has 2FA or passkeys, **Then** they are kept (revoking them on a self-service change would silently weaken the owner's own protection; see Open questions and SECURITY.md).
+_Superseded by rulings B3/B6 (ADR 0001)._
 
 ---
 
@@ -168,6 +171,7 @@
 - **FR-010**: `SettleCredits` listener MUST be queued (after commit, 5 tries, backoff) and call `CreditLedger::settle`, which appends `release` of the hold amount, and `charge` of `-charged_cents` when `succeeded`. It MUST be safe to run any number of times.
 - **FR-011**: `credits:settle-missing` Artisan command MUST find final generations lacking their release or (when succeeded) charge and call `settle` for each; the 004 catch-up job calls the same code.
 - **FR-012**: `POST /credits/purchase` (`auth`, `verified`, `throttle:purchase`) MUST validate `pack` (enum) and `token` (uuid), insert one `topup` with `request_key` = token via `CreditLedger::topup`, and return the same successful response for repeats.
+_Superseded by rulings B3/B6 (ADR 0001)._
 - **FR-013**: `GET /credits` MUST return the props in User Story 5.
 - **FR-014**: `GenerationPolicy::view` (003) is the single owner-or-admin rule; add `admin` gate (`$user->is_admin`) used by `can:admin` route middleware; 008 uses it.
 - **FR-015**: `SecurityHeaders` middleware MUST be appended to the `web` group and set the headers in User Story 7; HSTS only when `app()->isProduction()` and the request is secure.

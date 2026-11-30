@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { nextTick } from 'vue';
+import { computed, nextTick } from 'vue';
 import EstimateCard from '@/components/generate/EstimateCard.vue';
 import GenerationOptions from '@/components/generate/GenerationOptions.vue';
 import PromptField from '@/components/generate/PromptField.vue';
@@ -9,6 +9,7 @@ import SimulateChips from '@/components/generate/SimulateChips.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { useEstimate } from '@/composables/useEstimate';
+import { index as creditsIndex } from '@/routes/credits';
 import type { GenerationInput } from '@/types/generation';
 
 defineOptions({
@@ -25,6 +26,10 @@ const props = defineProps<{
 }>();
 const form = useForm(props.prefill ?? props.defaults);
 const estimate = useEstimate(form);
+const creditsError = computed(() => {
+    const errors: Record<string, string | undefined> = form.errors;
+    return errors.credits;
+});
 function submit() {
     form.transform((data) => ({
         ...data,
@@ -35,7 +40,11 @@ function submit() {
         onError: async (errors) => {
             await nextTick();
             const first = Object.keys(errors)[0];
-            if (first) document.getElementsByName(first)[0]?.focus();
+            if (first === 'credits') {
+                document.getElementById('credits-error')?.focus();
+            } else if (first) {
+                document.getElementsByName(first)[0]?.focus();
+            }
         },
     });
 }
@@ -103,6 +112,19 @@ function submit() {
                 <p id="submit-note" class="text-sm text-muted-foreground">
                     Follow your image and its final charge in History.
                 </p>
+                <div
+                    v-if="creditsError"
+                    role="alert"
+                    tabindex="-1"
+                    id="credits-error"
+                >
+                    <InputError :message="creditsError" />
+                    <Link
+                        :href="creditsIndex()"
+                        class="workspace-link mt-2 inline-block"
+                        >Buy credits</Link
+                    >
+                </div>
                 <InputError :message="form.errors.prompt" />
             </aside>
         </form>
