@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
@@ -146,6 +147,40 @@ it('omits the bucket origin when the disk URL is null or empty', function (?stri
 
     expect(trim($images))->toBe("img-src 'self' data: https://provider.example.test");
 })->with([null, '']);
+
+it('allows the presigned S3 image origin when the disk URL is empty', function (bool $pathStyle, string $origin, ?string $url) {
+    config([
+        'filesystems.generation_images_disk' => 'csp_s3',
+        'filesystems.disks.csp_s3' => [
+            'driver' => 's3', 'key' => 'fake-key', 'secret' => 'fake-secret', 'region' => 'auto',
+            'endpoint' => 'https://example-account.r2.cloudflarestorage.com', 'bucket' => 'test-bucket',
+            'url' => $url, 'use_path_style_endpoint' => $pathStyle,
+        ],
+    ]);
+
+    $policy = $this->get('/login')->assertOk()->headers->get('Content-Security-Policy');
+    $images = collect(explode(';', $policy))->first(fn ($directive) => str_starts_with(trim($directive), 'img-src'));
+
+    expect(preg_split('/\s+/', trim($images)))->toContain($origin);
+})->with([
+    [true, 'https://example-account.r2.cloudflarestorage.com'],
+    [false, 'https://test-bucket.example-account.r2.cloudflarestorage.com'],
+])->with([null, '']);
+
+it('omits a misconfigured S3 bucket origin and logs one warning', function () {
+    Log::spy();
+    config([
+        'filesystems.generation_images_disk' => 'csp_broken',
+        'filesystems.disks.csp_broken' => ['driver' => 's3', 'url' => null, 'region' => null],
+        'services.pixelforge.base_url' => 'https://provider.example.test/v1',
+    ]);
+
+    $policy = $this->get('/login')->assertOk()->headers->get('Content-Security-Policy');
+    $images = collect(explode(';', $policy))->first(fn ($directive) => str_starts_with(trim($directive), 'img-src'));
+
+    expect(trim($images))->toBe("img-src 'self' data: https://provider.example.test");
+    Log::shouldHaveReceived('warning')->once()->with('Could not determine generation image bucket origin.', ['disk' => 'csp_broken']);
+});
 
 it('allows hot Vite and websocket origins only while the hot file exists', function () {
     $hot = Vite::hotFile();
