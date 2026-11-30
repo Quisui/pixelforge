@@ -214,3 +214,18 @@ it('honours provider Retry-After across jobs while still recovering received eve
     Http::assertSentCount(2);
     expect(Generation::query()->sole()->status)->toBe(GenerationStatus::Succeeded);
 })->with([[429, 'rate_limit_exceeded'], [503, 'overloaded']]);
+
+it('settles succeeded work without provider completion time and logs only its generation id', function () {
+    $this->travelTo(now()->startOfSecond());
+    Log::spy();
+    Http::fake(['*' => Http::response(array_replace(generationFixture('succeeded'), ['completed_at' => null]))]);
+    $generation = Generation::factory()->processing()->create(['pixelforge_id' => 'gen_example', 'updated_at' => now()->subMinutes(3)]);
+    runCatchUp();
+    expect($generation->refresh()->status)->toBe(GenerationStatus::Succeeded)
+        ->and($generation->completed_at->equalTo(now()))->toBeTrue()
+        ->and($generation->provider_cost_nano)->toBe(373875000)->and($generation->charged_cents)->toBe(47)
+        ->and($generation->creditEntries()->where('kind', 'charge')->sole()->cents)->toBe(-47);
+    Log::shouldHaveReceived('warning')->once()->with('Succeeded generation missing provider completion time.', ['generation_id' => $generation->id]);
+    Log::shouldHaveReceived('warning')->once();
+    Http::assertSentCount(1);
+});

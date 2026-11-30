@@ -38,6 +38,8 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('generate', fn (Request $request) => Limit::perMinute(10)->by($request->user()->id));
 
+        RateLimiter::for('report', fn (Request $request) => Limit::perMinute(10)->by($request->user()->id));
+
         RateLimiter::for('estimate', fn (Request $request) => Limit::perMinute(30)->by($request->user()->id));
     }
 

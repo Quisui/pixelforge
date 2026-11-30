@@ -319,3 +319,18 @@ it('reports unexpected pending failures as unconfirmed with the uuid', function 
     Log::shouldHaveReceived('error')->withArgs(fn ($message, $context) => str_contains($message, 'unconfirmed')
         && $context['generation_id'] === $generation->id);
 });
+
+it('settles succeeded work without provider completion time and logs only its generation id', function () {
+    $this->travelTo(now()->startOfSecond());
+    Log::spy();
+    Http::fake(['*' => Http::response(array_replace(generationFixture('succeeded'), ['completed_at' => null]), 202)]);
+    $generation = Generation::factory()->submitting()->create(['created_at' => now()->subMinutes(61)]);
+    runGenerationJob($generation)->assertNotReleased();
+    expect($generation->refresh()->status)->toBe(GenerationStatus::Succeeded)
+        ->and($generation->completed_at->equalTo(now()))->toBeTrue()
+        ->and($generation->provider_cost_nano)->toBe(373875000)->and($generation->charged_cents)->toBe(47)
+        ->and($generation->creditEntries()->where('kind', 'charge')->sole()->cents)->toBe(-47);
+    Log::shouldHaveReceived('warning')->once()->with('Succeeded generation missing provider completion time.', ['generation_id' => $generation->id]);
+    Log::shouldHaveReceived('warning')->once();
+    Http::assertSentCount(1);
+});

@@ -6,7 +6,9 @@ use App\Generations\SubmissionRecorder;
 use App\Models\Generation;
 use App\Pixelforge\GenerationSnapshot;
 use App\Pixelforge\InvalidSnapshot;
+use Carbon\CarbonImmutable;
 use Illuminate\Events\CallQueuedListener;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
@@ -129,4 +131,25 @@ it('reloads under the lock so a stale instance cannot overwrite settlement', fun
     expect($this->recorder->failSubmission($stale, 'late_failure', 'Late failure.'))->toBeFalse()
         ->and($this->applier->apply($stale, GenerationSnapshot::fromApi(generationFixture('failed'))))->toBeFalse();
     expect($generation->refresh()->getRawOriginal())->toBe($before);
+});
+
+it('settles with a warning and local time when succeeded completion time is missing', function () {
+    $this->travelTo(now()->startOfSecond());
+    Log::spy();
+    $generation = Generation::factory()->create();
+    $snapshot = GenerationSnapshot::fromApi(array_replace(generationFixture('succeeded'), ['completed_at' => null]));
+    expect($this->applier->apply($generation, $snapshot))->toBeTrue();
+    expect($generation->refresh()->status)->toBe(GenerationStatus::Succeeded)
+        ->and($generation->completed_at->equalTo(now()))->toBeTrue()
+        ->and($generation->provider_cost_nano)->toBe(373875000)->and($generation->charged_cents)->toBe(47)
+        ->and($generation->creditEntries()->where('kind', 'charge')->sole()->cents)->toBe(-47);
+    Log::shouldHaveReceived('warning')->once()->with('Succeeded generation missing provider completion time.', ['generation_id' => $generation->id]);
+});
+
+it('keeps the provider completion day even when finalization happens after UTC midnight', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-02 00:01:00 UTC'));
+    $generation = Generation::factory()->create();
+    $snapshot = GenerationSnapshot::fromApi(array_replace(generationFixture('succeeded'), ['completed_at' => '2026-11-01T23:59:59Z']));
+    $this->applier->apply($generation, $snapshot);
+    expect($generation->refresh()->completed_at->toIso8601String())->toBe('2026-11-01T23:59:59+00:00');
 });
