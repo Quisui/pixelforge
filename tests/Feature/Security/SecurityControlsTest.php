@@ -12,10 +12,19 @@ use Illuminate\Support\Facades\Vite;
 use Inertia\DevTools\Http\Authorize;
 
 beforeEach(function () {
+    $hot = tempnam(sys_get_temp_dir(), 'pixelforge-vite-');
+    unlink($hot);
+    Vite::useHotFile($hot);
     config(['inertia.ssr.enabled' => false]);
     Http::preventStrayRequests();
     Queue::fake();
     Cache::put('catch-up-generations', true, 60);
+});
+
+afterEach(function () {
+    if (is_file(Vite::hotFile())) {
+        unlink(Vite::hotFile());
+    }
 });
 
 it('allows the admin gate only for admins and protects generation ownership', function () {
@@ -92,7 +101,7 @@ it('adds enforcing security headers on redirects pages and errors', function (st
 })->with(['/', '/login', '/missing-page', '/generate']);
 
 it('nonces all built script tags on every rendered page including validation and Inertia responses', function () {
-    expect(is_file(public_path('hot')))->toBeFalse();
+    expect(is_file(Vite::hotFile()))->toBeFalse();
     $user = User::factory()->create();
     foreach (['/login', '/register', '/forgot-password', '/reset-password/token', '/user/confirm-password', '/dashboard', '/generate', '/history', '/credits', '/settings/profile', '/settings/security', '/settings/appearance'] as $url) {
         if ($url === '/user/confirm-password') {
@@ -125,7 +134,7 @@ it('allows the configured image bucket origin and restricts HSTS to production H
 });
 
 it('allows hot Vite and websocket origins only while the hot file exists', function () {
-    $hot = public_path('hot');
+    $hot = Vite::hotFile();
     expect(is_file($hot))->toBeFalse();
     try {
         file_put_contents($hot, 'http://localhost:5173');
