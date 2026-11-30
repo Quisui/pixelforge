@@ -3,6 +3,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
+import { useHudSound } from '@/composables/useHudSound';
 import { localTime } from '@/composables/useGenerationUi';
 
 import { index as creditsIndex, purchase } from '@/routes/credits';
@@ -28,12 +29,14 @@ const props = defineProps<{
 }>();
 const form = useForm({ pack: 10, token: props.purchase_token });
 const purchased = ref(false);
+const { play } = useHudSound();
 function buy(pack: number) {
     form.pack = pack;
     form.post(purchase.url(), {
         preserveScroll: true,
         onSuccess: () => {
             purchased.value = true;
+            play('credits');
         },
     });
 }
@@ -60,7 +63,11 @@ const labels = {
                 >Generate an image</Link
             >
         </header>
-        <section aria-labelledby="balance-title" class="hud-panel p-5 sm:p-8">
+        <section
+            aria-labelledby="balance-title"
+            class="hud-panel p-5 sm:p-8"
+            :class="{ 'balance-added': purchased }"
+        >
             <h2 id="balance-title" class="text-lg">Available balance</h2>
             <p class="mt-3 money text-4xl font-semibold tabular-nums">
                 {{ money(balance_cents) }}

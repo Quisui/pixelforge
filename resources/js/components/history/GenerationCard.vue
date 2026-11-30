@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import EventLog from '@/components/history/EventLog.vue';
 import GenerationImage from '@/components/history/GenerationImage.vue';
 import RangeScale from '@/components/history/RangeScale.vue';
@@ -14,7 +14,17 @@ import {
 import ScanlineShimmer from '@/components/vuebits/ScanlineShimmer.vue';
 import { localTime, useGenerationUi } from '@/composables/useGenerationUi';
 import type { GenerationRecord } from '@/types/generation';
-defineProps<{ generation: GenerationRecord; highlight: boolean }>();
+const props = defineProps<{
+    generation: GenerationRecord;
+    highlight: boolean;
+}>();
+const statusChanged = ref(false);
+watch(
+    () => props.generation.status,
+    () => {
+        statusChanged.value = true;
+    },
+);
 const expanded = ref(false);
 const { reduced } = useGenerationUi();
 </script>
@@ -55,7 +65,9 @@ const { reduced } = useGenerationUi();
                 />
                 <div>
                     <span
+                        :key="generation.status"
                         class="status-pill"
+                        :class="{ 'status-changed': statusChanged }"
                         :data-status="generation.status"
                         >{{ generation.label }}</span
                     >

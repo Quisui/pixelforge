@@ -138,6 +138,18 @@ Dark workspace pages use `/images/hud-ground.svg`, an authored static teal grid 
 
 The edge pseudo-element flickers once on mount for 360ms using stepped opacity and blur. Headings reveal with a 700ms stepped clip once per mount. In-flight status dots pulse over 1.8s. A translucent teal band sweeps across the clipped image/status column of processing cards over 2.5s, never across estimates or charges. Newly stored images reveal over 650ms using opacity, blur, and clipping. `prefers-reduced-motion` disables all animation and transitions. The processing band, workspace ground, and image reveal are also disabled for increased contrast and forced colors.
 
+## Sound and motion
+
+UI sound is off by default. The header's visible Sound button uses a speaker icon and `aria-pressed`, with an on/off preference stored under `hud-sound`. Storage reads and writes use `try/catch`; blocked storage leaves the current toggle usable. One shared `useHudSound` composable synthesizes low-volume sine tones with Web Audio, without audio files or packages. Submit plays a soft 440 Hz blip, a succeeded status observed by polling plays a rising 523.25/659.25 Hz chime, a failed status plays a short 174.61 Hz tone, and a successful purchase response plays an 880/1046.5 Hz double ping. Each tone lasts 130ms with a short gain envelope and a 0.025 peak gain.
+
+The AudioContext opens only after a trusted pointer or keyboard gesture, including activating Sound. A saved preference never opens audio or plays a sound on page load. Existing terminal records and newly loaded history pages stay silent. Disabling sound closes the context and discards pending tones. Sound is optional when the browser or audio device is unavailable.
+
+A changed status pill flashes for 480ms, with a restrained glow only in dark mode. The estimate track's decorative fill counts in from left to right over 420ms when an estimate arrives. A successful purchase pulses only the balance panel's edge for 520ms. Sidebar active underlines slide in over 220ms; only dark mode adds a faint glow. No amount or parent containing an amount animates, transitions, blurs, or glows.
+
+Both `prefers-reduced-motion: reduce` and the browser's Save-Data preference disable all motion and sound, including the round-2 accents. The Sound toggle is disabled while either preference applies. Changes take effect during the session; sounds suppressed during that time are never queued for later. Increased contrast and forced colors retain the existing material safeguards and remove status and navigation glow.
+
+Round 3 review verdict: pass against S1–S4 and the v4 direction contract. The production build and `composer quality-gate` pass, including `vue-tsc`, 666 Pest tests, and dependency audits. Browser checks against the production assets with mocked client responses cover all four sounds, gesture-only audio creation, keyboard use, persistence, storage failures, reduced motion, Save-Data, static money, and desktop/mobile layouts. Physical speaker loudness remains a manual check.
+
 ## Shapes
 
 Panels, prompt fields, image frames, and option rows use the panel radius. Standard buttons, inputs, and navigation items use the smaller control radius. Status pills and small badges are fully rounded. Panel edges and dividers are 1px; selected options add a teal outline. Selected history cards use a 2px primary outline with a 4px offset.
@@ -168,7 +180,7 @@ Generate, History, and Credits sit in the sidebar with line SVG icons and 14px s
 
 ### Money readouts
 
-Use the shared money style for estimates, balance, holds, purchases, ledger amounts, and final charges. It forces foreground text, system sans, tabular numerals, and no shadow, animation, transition, or filter. EstimateCard places a static min-to-max track above its money text, sharing the RangeScale track styling without glow or animation. Receipt line amounts and subtotal use at least 14px tabular text; Charged uses at least 16px. Status and decoration must never change the readability of an amount.
+Use the shared money style for estimates, balance, holds, purchases, ledger amounts, and final charges. It forces foreground text, system sans, tabular numerals, and no shadow, animation, transition, or filter. EstimateCard places a static min-to-max track above its money text, sharing the RangeScale track styling without glow. Only the decorative track fill counts in; the money text stays static. Receipt line amounts and subtotal use at least 14px tabular text; Charged uses at least 16px. Status and decoration must never change the readability of an amount.
 
 ## Do's and Don'ts
 
