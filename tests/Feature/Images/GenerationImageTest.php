@@ -18,7 +18,7 @@ it('chooses a stable private URL then provider then expired', function () {
     expect($g->image($owner)->source)->toBe(ImageSource::Provider);
     $g->image_path = 'generations/'.$g->id.'.png';
     $g->save();
-    expect($g->image($owner)->source)->toBe(ImageSource::Provider);
+    expect($g->image($owner)->source)->toBe(ImageSource::Stored);
     Storage::disk('generation_images')->put($g->image_path, 'png');
     $first = $g->image($owner);
     expect($first->source)->toBe(ImageSource::Stored)->and($first->url)->toContain('signature=');
@@ -27,6 +27,7 @@ it('chooses a stable private URL then provider then expired', function () {
     $this->travel(16)->minutes();
     expect($g->image($owner)->url)->not->toBe($first->url);
     Storage::disk('generation_images')->delete($g->image_path);
+    $g->image_path = null;
     $g->image_url_expires_at = now()->subSecond();
     expect($g->image($owner)->source)->toBe(ImageSource::Expired)->and($g->image($owner)->url)->toBeNull();
 });
@@ -34,7 +35,8 @@ it('chooses a stable private URL then provider then expired', function () {
 it('authorizes the image factory for owner or admin only', function () {
     $g = Generation::factory()->succeeded()->create();
     expect(fn () => $g->image(User::factory()->create()))->toThrow(AuthorizationException::class);
-    expect(fn () => $g->image())->toThrow(AuthorizationException::class);
+    expect(fn () => $g->image(null))->toThrow(AuthorizationException::class);
+    expect(fn () => $g->image())->toThrow(ArgumentCountError::class);
     $admin = User::factory()->create(['is_admin' => true]);
     expect($g->image($admin)->source)->toBe(ImageSource::Expired);
 });

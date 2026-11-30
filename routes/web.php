@@ -6,7 +6,7 @@ use App\Http\Controllers\GenerationController;
 use App\Http\Controllers\HistoryController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
+Route::get('/', fn () => redirect(auth()->check() ? '/generate' : '/login'))->name('home');
 
 Route::post('estimate', EstimateController::class)
     ->middleware(['auth', 'throttle:estimate'])

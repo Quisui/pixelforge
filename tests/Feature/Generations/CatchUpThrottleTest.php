@@ -23,7 +23,7 @@ it('queues catch-up once per minute across authenticated requests', function () 
 });
 
 it('never triggers catch-up from guests or any webhook including accepted events', function () {
-    $this->get('/')->assertOk();
+    $this->get('/')->assertRedirect('/login');
     postRawWebhook('{}', header: 'bad')->assertStatus(400);
     signedWebhook(['id' => 'evt_ping', 'type' => 'ping'])->assertOk();
     signedWebhook(webhookFixture())->assertOk();

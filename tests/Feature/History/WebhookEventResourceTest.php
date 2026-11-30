@@ -33,3 +33,14 @@ it('identifies a poll repair without changing its outcome', function () {
     expect((new WebhookEventResource($event))->resolve())
         ->toMatchArray(['source' => 'poll', 'outcome_label' => 'applied', 'deliveries' => 1]);
 });
+
+it('orders events by first receipt then id regardless of delivery time', function () {
+    $generation = Generation::factory()->create();
+    $later = WebhookEvent::factory()->for($generation)->create(['received_at' => now(), 'last_received_at' => now()]);
+    $first = WebhookEvent::factory()->for($generation)->create(['received_at' => now()->subMinute(), 'last_received_at' => now()->addMinute()]);
+    $tied = WebhookEvent::factory()->for($generation)->create(['received_at' => $first->received_at, 'last_received_at' => now()]);
+
+    expect($generation->webhookEvents->modelKeys())->toBe([$first->id, $tied->id, $later->id]);
+    expect(WebhookEventResource::collection($generation->webhookEvents)->resolve()[0]['first_received_at'])
+        ->toBe($first->received_at->utc()->toIso8601String());
+});

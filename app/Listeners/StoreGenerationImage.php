@@ -48,6 +48,7 @@ final class StoreGenerationImage implements ShouldQueueAfterCommit
             return;
         }
         try {
+            // Owner permits any HTTPS host; redirects stay disabled to preserve that boundary.
             $response = Http::timeout(30)->withOptions(['stream' => true, 'allow_redirects' => false])->get($generation->image_url);
             if ($response->serverError() || $response->status() === 429) {
                 throw new RuntimeException('Generation image copy temporarily unavailable.');

@@ -2,9 +2,14 @@
 import { nextTick } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
-import ReferenceUrlRow from '@/components/generate/ReferenceUrlRow.vue';
+import { Input } from '@/components/ui/input';
 defineProps<{ errors: Record<string, string | undefined>; max: number }>();
 const urls = defineModel<string[]>({ required: true });
+// Inline HTTPS literals break vue-tsc's generated constructor checks inside loops.
+const referenceInput = {
+    pattern: 'https://.*',
+    placeholder: 'https://example.com/image.png',
+};
 async function add() {
     urls.value = [...urls.value, ''];
     await nextTick();
@@ -28,14 +33,34 @@ async function remove(index: number) {
         <p class="text-sm text-muted-foreground">
             HTTPS image URLs. References are sent to Pixelforge.
         </p>
-        <ReferenceUrlRow
-            v-for="(_, index) in urls"
-            :key="index"
-            v-model="urls[index]"
-            :index="index"
-            :error="errors[`reference_images.${index}`]"
-            @remove="remove(index)"
-        />
+        <div v-for="(_, index) in urls" :key="index" class="space-y-1">
+            <label :for="`reference-${index}`" class="text-sm"
+                >Reference {{ index + 1 }}</label
+            >
+            <div class="flex gap-2">
+                <Input
+                    :id="`reference-${index}`"
+                    v-model="urls[index]"
+                    :name="`reference_images.${index}`"
+                    type="url"
+                    v-bind="referenceInput"
+                    :aria-invalid="!!errors[`reference_images.${index}`]"
+                    :aria-describedby="`reference-error-${index}`"
+                    class="min-w-0"
+                />
+                <Button
+                    type="button"
+                    variant="outline"
+                    :aria-label="`Remove reference ${index + 1}`"
+                    @click="remove(index)"
+                    >Remove</Button
+                >
+            </div>
+            <InputError
+                :id="`reference-error-${index}`"
+                :message="errors[`reference_images.${index}`]"
+            />
+        </div>
         <Button
             id="add-reference"
             type="button"

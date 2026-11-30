@@ -3,7 +3,7 @@ import type { Receipt } from '@/types/generation';
 defineProps<{ receipt: Receipt | null; charged: string }>();
 </script>
 <template>
-    <section class="receipt-card min-w-0" aria-label="Itemised receipt">
+    <section class="min-w-0" aria-label="Itemised receipt">
         <h3 class="mb-4 text-lg font-bold">Receipt</h3>
         <p v-if="!receipt" class="mb-4 text-sm">
             Itemised receipt unavailable.

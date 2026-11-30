@@ -70,7 +70,7 @@ class Generation extends Model
         $query->whereIn('status', array_filter(GenerationStatus::cases(), fn (GenerationStatus $status) => $status->isInFlight()));
     }
 
-    public function image(?User $viewer = null): ?GenerationImage
+    public function image(?User $viewer): ?GenerationImage
     {
         return GenerationImage::for($this, $viewer);
     }

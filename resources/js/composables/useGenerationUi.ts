@@ -2,6 +2,13 @@ import { useMediaQuery } from '@vueuse/core';
 import { ref, watch, type Ref } from 'vue';
 import type { GenerationRecord } from '@/types/generation';
 
+export function localTime(iso: string): string {
+    return new Intl.DateTimeFormat(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    }).format(new Date(iso));
+}
+
 export function hasNonFinal(rows: GenerationRecord[]): boolean {
     return rows.some((row) => !row.is_final);
 }

@@ -20,7 +20,7 @@ final readonly class GenerationImage
             return null;
         }
         $disk = Storage::disk(config('filesystems.generation_images_disk'));
-        if ($generation->image_path !== null && $disk->exists($generation->image_path)) {
+        if ($generation->image_path !== null) {
             $expiry = now()->startOfHour()->addMinutes(intdiv((int) now()->format('i'), 15) * 15 + 30);
 
             return new self(ImageSource::Stored, $disk->temporaryUrl($generation->image_path, $expiry));

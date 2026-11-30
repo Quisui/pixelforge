@@ -3,10 +3,8 @@ import { Link } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import EventLog from '@/components/history/EventLog.vue';
 import GenerationImage from '@/components/history/GenerationImage.vue';
-import LocalTime from '@/components/history/LocalTime.vue';
 import RangeScale from '@/components/history/RangeScale.vue';
 import ReceiptCard from '@/components/history/ReceiptCard.vue';
-import StatusLabel from '@/components/history/StatusLabel.vue';
 import { Button } from '@/components/ui/button';
 import {
     Collapsible,
@@ -14,7 +12,7 @@ import {
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import ScanlineShimmer from '@/components/vuebits/ScanlineShimmer.vue';
-import { useGenerationUi } from '@/composables/useGenerationUi';
+import { localTime, useGenerationUi } from '@/composables/useGenerationUi';
 import type { GenerationRecord } from '@/types/generation';
 defineProps<{ generation: GenerationRecord; highlight: boolean }>();
 const expanded = ref(false);
@@ -39,14 +37,33 @@ const { reduced } = useGenerationUi();
                     >New</span
                 >
             </h2>
-            <LocalTime
-                :iso="generation.created_at"
+            <time
+                :datetime="generation.created_at"
+                :title="new Date(generation.created_at).toUTCString()"
                 class="text-sm text-muted-foreground"
-            />
+            >
+                {{ localTime(generation.created_at)
+                }}<span class="sr-only">
+                    · {{ new Date(generation.created_at).toUTCString() }}</span
+                >
+            </time>
         </header>
         <div class="generation-content">
             <div class="min-w-0 space-y-5">
-                <StatusLabel :generation="generation" />
+                <div>
+                    <span
+                        class="status-pill"
+                        :data-status="generation.status"
+                        >{{ generation.label }}</span
+                    >
+                    <p
+                        v-if="generation.status === 'submitting'"
+                        class="mt-3 text-sm"
+                    >
+                        Pixelforge has not confirmed this request yet. You are
+                        not charged unless it succeeds.
+                    </p>
+                </div>
                 <GenerationImage :generation="generation" />
                 <ScanlineShimmer
                     v-if="generation.status === 'processing' && !reduced"

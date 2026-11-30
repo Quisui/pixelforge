@@ -178,14 +178,15 @@ Warm neutral surfaces carry restrained burnt orange actions, olive selection ton
 
 ## Typography
 
-**Headline and Body Font:** Avenir Next, Segoe UI, system-ui, sans-serif.
+**Headline Font:** Young Serif, self-hosted at `/fonts/YoungSerif-Regular.woff2` with `font-display: swap`.
+**Body Font:** Avenir Next, Segoe UI, system-ui, sans-serif.
 **Technical Font:** SFMono-Regular, Consolas, Liberation Mono, monospace.
 
 The shared sans stack keeps headings and controls contemporary. Hierarchy comes from scale, weight and space rather than decorative type. Monospace is reserved for technical codes and reviewer simulation keywords; money uses tabular numerals within the sans family.
 
 ### Hierarchy
 
-- **Headline:** the fluid frontmatter headline role is used for page titles, with tight tracking and compact leading.
+- **Headline:** Young Serif for h1/h2, workspace headings, and card titles; the fluid frontmatter headline role is used for page titles, with tight tracking and compact leading.
 - **Title:** compact section titles use the title role; receipt titles can use bold weight.
 - **Body:** body copy and prompts use the normal role. Prompt entry uses more open leading (1.7).
 - **Body Small:** help, metadata, events and receipt labels use the smaller body role. Detailed receipt arithmetic uses smaller text (0.75rem / 1rem).

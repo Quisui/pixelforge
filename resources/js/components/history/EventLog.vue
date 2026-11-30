@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import LocalTime from '@/components/history/LocalTime.vue';
+import { localTime } from '@/composables/useGenerationUi';
 import type { EventRow } from '@/types/generation';
 defineProps<{ events: EventRow[] }>();
 </script>
@@ -11,8 +11,18 @@ defineProps<{ events: EventRow[] }>();
         </p>
         <ol v-else class="space-y-3 border-l pl-4 text-sm">
             <li v-for="(event, index) in events.slice(0, 20)" :key="index">
-                <LocalTime :iso="event.first_received_at" /> ·
-                {{ event.type }} · {{ event.outcome_label
+                <time
+                    :datetime="event.first_received_at"
+                    :title="new Date(event.first_received_at).toUTCString()"
+                    >{{ localTime(event.first_received_at)
+                    }}<span class="sr-only">
+                        ·
+                        {{
+                            new Date(event.first_received_at).toUTCString()
+                        }}</span
+                    ></time
+                >
+                · {{ event.type }} · {{ event.outcome_label
                 }}<span v-if="event.source === 'poll'">
                     · recovered by polling</span
                 ><span v-if="event.deliveries > 1">
@@ -26,8 +36,18 @@ defineProps<{ events: EventRow[] }>();
             </summary>
             <ol start="21" class="mt-3 space-y-3 border-l pl-4 text-sm">
                 <li v-for="(event, index) in events.slice(20)" :key="index">
-                    <LocalTime :iso="event.first_received_at" /> ·
-                    {{ event.type }} · {{ event.outcome_label
+                    <time
+                        :datetime="event.first_received_at"
+                        :title="new Date(event.first_received_at).toUTCString()"
+                        >{{ localTime(event.first_received_at)
+                        }}<span class="sr-only">
+                            ·
+                            {{
+                                new Date(event.first_received_at).toUTCString()
+                            }}</span
+                        ></time
+                    >
+                    · {{ event.type }} · {{ event.outcome_label
                     }}<span v-if="event.source === 'poll'">
                         · recovered by polling</span
                     ><span v-if="event.deliveries > 1">

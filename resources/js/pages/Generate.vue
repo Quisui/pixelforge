@@ -58,8 +58,8 @@ function submit() {
             id="inflight-notice"
             class="mb-5 border-2 border-solid p-4"
         >
-            You have 2 generations in progress. Wait for one to finish before
-            submitting another.
+            You have {{ maxInFlight }} generations in progress. Wait for one to
+            finish before submitting another.
         </p>
         <form class="generation-form" @submit.prevent="submit">
             <div class="form-fields space-y-7 p-5 sm:p-8">

@@ -54,3 +54,9 @@ it('accepts only https reference URLs without an allow-list', function () {
         ->assertUnprocessable()->assertJsonValidationErrors('reference_images.0');
     $this->postJson('/generations', array_replace(generationInput(), ['reference_images' => ['https://any-host.test/a.png']]))->assertCreated();
 });
+
+it('renders the Generate title with Pixelforge branding', function () {
+    config(['app.name' => 'Pixelforge']);
+    $this->actingAs(User::factory()->create())->get('/generate')
+        ->assertOk()->assertSee('<title>Generate - Pixelforge</title>', false);
+});
