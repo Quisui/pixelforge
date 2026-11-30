@@ -1,0 +1,26 @@
+# Research: Deploy and Reviewer
+
+Sources: Laravel Cloud docs (queues, object storage, Serverless Postgres, intro, network), assessment page, specs 003-006. Fetched 2026-11-29.
+
+- **Hibernation + managed queue**: queued jobs do not wake a sleeping app, but managed queues run on their own compute and keep processing. Starter: 1 queue, 3 max workers, Flex (scales to zero, 90 s job limit, fine for our jobs). Cloud sets `QUEUE_CONNECTION=cloud` once a queue is deployed, so dispatches go to it. Needs `aws/aws-sdk-php`. `queue:failed` and Horizon do not work; failed jobs are in the Queues dashboard. Decision: one default managed queue, Flex, 256 MiB.
+- **Jobs must tolerate at-least-once delivery**: already true (004 applies events once by event id; 003 idempotency key).
+- **Queue and DB**: workers hold DB connections while running and keep Postgres awake only while a job runs. Decision: use the `-pooler` host (`DB_HOST`) to avoid too-many-connections with workers and web.
+- **Serverless Postgres** (Neon): Starter max 1 CU; smallest 0.25 CU; scale to zero between 60 s and 7 days; PG 17 and 18 available. Decision: region US East; PG 17 (same as local and CI), 0.25 to 1 CU, scale to zero after 5 minutes, PITR 1 day. Wakes in a few hundred ms. Injects `DB_*`.
+- **Object storage** (Cloudflare R2): attach bucket, give a disk name, redeploy; visibility is bucket level; private bucket plus `temporaryUrl` is supported; never set `visibility: public` in the disk config (R2 rejects). Needs `league/flysystem-aws-s3-v3`. Decision: private bucket, disk name `generation_images` so 005's `GENERATION_IMAGES_DISK=generation_images` needs no code change. `config/filesystems.php` already defines a local disk of that name; verify at smoke test 4 that the bucket wins, else set `GENERATION_IMAGES_DISK` to the name Cloud gives the disk. Region/jurisdiction cannot be changed later.
+- **Why no scheduler**: Cloud keeps running scheduled tasks while asleep, but the owner decided against cron (it would wake the database all day). Catch-up is queued from requests (004).
+- **Mail**: none. ADR 0001 removes email verification, 2FA and passkeys; `MAIL_MAILER=log` in prod, so forgot-password links only reach logs (accepted limit). The reviewer is created by the command, so graders never need mail.
+- **Trusted proxies**: Cloud documents no trusted-proxy page or inbound IP range (docs index checked 2026-11-30: no page mentions proxies or forwarded headers). Its network page says: "Your applications run in private networks, and the public can reach them only through the Cloud Edge Network." and the edge is Cloudflare. Laravel's request docs say to use `*` when a cloud balancer's IPs are unknown. Decision: `TRUSTED_PROXIES=*` in prod (004's `config/trustedproxy.php`). The page's IP table is outbound only; not a proxy list. Verify in smoke tests (secure cookie, throttle by IP).
+- **Edge WAF**: Cloud's network page warns that Cloudflare managed rules can block server-to-server callbacks with a default library `User-Agent`. Relevant if Pixelforge test events fail with no app log.
+- **Reviewer command ideas borrowed**: only the concept (idempotent create-or-update admin with credits, `--examples` real runs). Own code, written test-first.
+- **Pixelforge usage**: `/v1/usage` is per API key, so prod key must be separate from the local key; example runs only exist on the prod key.
+- **Webhook URL**: per API key in the Pixelforge dashboard; set to `https://<app>.laravel.cloud/webhooks/pixelforge` after first deploy; secret copied to `PIXELFORGE_WEBHOOK_SECRET` and redeployed.
+
+## Implementation rulings (2026-11-30)
+
+- Binding owner decisions replace the open questions: default email `reviewer@pixelforge.test`; prompt "A lighthouse on a cliff at dawn, oil painting" followed by one keyword. No mail provider. Production trusts `*` behind Cloud Edge.
+- 006 is present. `CreditLedger::topup(User, int, string): bool`, `InsufficientCredits`, and `PricingUnavailable` match the plan. The checked-in pricing table has 280 output tokens for Square/Low, less than every other combination; low also has the smallest reasoning range.
+- Both approved packages are needed now to make this branch deployable. The current [managed queue requirements](https://laravel.com/cloud/docs/queues#requirements) require `aws/aws-sdk-php` in `composer.json`; the [object storage prerequisites](https://laravel.com/cloud/docs/resources/object-storage#laravel-prerequisites) require `league/flysystem-aws-s3-v3`. Cloud injects connections and disk configuration, not these application dependencies. No mail or other direct dependency is added.
+- Example matching checks the keyword anywhere in the prompt, as the spec requires, rather than the plan's stale prefix-only sketch. Failed `unknown_outcome` rows do not suppress a new example.
+- This worktree uses `pixelforge_test_007`. No commit, push, stash, reset, cloud resource creation or deployment is part of implementation. Owner deployment tasks remain pending.
+
+- Independent review caught two account setup errors. Blank optional passwords now mean generate; reviewer emails are lowercased before lookup and storage to match Fortify login. Both have red-to-green regression tests.
