@@ -515,14 +515,6 @@
     }
 }
 
-html[data-hud-motion='off'] *,
-html[data-hud-motion='off'] *::before,
-html[data-hud-motion='off'] *::after {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

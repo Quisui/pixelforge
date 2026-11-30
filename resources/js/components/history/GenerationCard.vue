@@ -59,7 +59,9 @@ const { reduced } = useGenerationUi();
             </time>
         </header>
         <div class="generation-content">
-            <div class="relative min-w-0 space-y-5 overflow-hidden rounded-lg">
+            <div
+                class="relative isolate min-w-0 space-y-5 overflow-hidden rounded-lg"
+            >
                 <ScanlineShimmer
                     v-if="generation.status === 'processing' && !reduced"
                 />
