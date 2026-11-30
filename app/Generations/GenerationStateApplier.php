@@ -29,8 +29,8 @@ final class GenerationStateApplier
             if ($snapshot->status === GenerationStatus::Succeeded) {
                 $rates = $locked->ratesObject();
                 $usage = $snapshot->usage;
-                if ($rates === null || $usage === null) {
-                    throw new InvalidSnapshot('Succeeded generation requires usage and frozen rates.');
+                if ($rates === null || $usage === null || $snapshot->completedAt === null) {
+                    throw new InvalidSnapshot('Succeeded generation requires usage, frozen rates and provider completion time.');
                 }
                 $locked->usage = [
                     'input_text_tokens' => $usage->text, 'input_image_tokens' => $usage->image,

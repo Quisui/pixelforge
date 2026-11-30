@@ -27,6 +27,8 @@ These implemented controls are aligned with ISO/IEC 27001:2022 Annex A. This map
 | 8.28 Secure coding                     | Integer money, database constraints, static analysis level 7                                | `app/Credits/CreditLedger.php`                             | `tests/Feature/Credits/GenerationCreditsTest.php` |
 | 5.37 Documented procedures             | Explicit account security decisions                                                         | `docs/adr/0001-no-email-verification-no-second-factors.md` | Review the ADR before changing authentication     |
 
+| 8.3 Information access restriction | Read-only reports and CSV exports require the admin gate; CSV text cells neutralize formula prefixes | `app/Http/Controllers/AdminReportController.php`, `routes/web.php` | `tests/Feature/Reports/ReportHttpTest.php`, `tests/Feature/Reports/ReportExportTest.php` |
+
 ## Known limits and accepted risks
 
 Account security follows [ADR 0001](docs/adr/0001-no-email-verification-no-second-factors.md). Email verification, 2FA and passkeys are deliberately absent. Accounts, including the reviewer admin, use passwords only. Password reset revokes all sessions; password and email changes require the current password and revoke other sessions. Without a production mail provider, forgotten passwords cannot be recovered by users. Before real users or real money, configure mail and revisit the ADR's authentication requirements.

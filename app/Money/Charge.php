@@ -6,6 +6,8 @@ use InvalidArgumentException;
 
 final class Charge
 {
+    public const NANO_PER_CENT = 10_000_000;
+
     private const MARKUP_PERCENT = 125;
 
     public static function chargeCents(int $providerNano, bool $succeeded = true): int

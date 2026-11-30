@@ -6,6 +6,7 @@ use App\Generations\SubmissionRecorder;
 use App\Models\Generation;
 use App\Pixelforge\GenerationSnapshot;
 use App\Pixelforge\InvalidSnapshot;
+use Carbon\CarbonImmutable;
 use Illuminate\Events\CallQueuedListener;
 use Illuminate\Support\Facades\Queue;
 
@@ -129,4 +130,20 @@ it('reloads under the lock so a stale instance cannot overwrite settlement', fun
     expect($this->recorder->failSubmission($stale, 'late_failure', 'Late failure.'))->toBeFalse()
         ->and($this->applier->apply($stale, GenerationSnapshot::fromApi(generationFixture('failed'))))->toBeFalse();
     expect($generation->refresh()->getRawOriginal())->toBe($before);
+});
+
+it('never substitutes local time for a missing succeeded completion timestamp', function () {
+    $generation = Generation::factory()->create();
+    $before = $generation->refresh()->getRawOriginal();
+    $snapshot = GenerationSnapshot::fromApi(array_replace(generationFixture('succeeded'), ['completed_at' => null]));
+    expect(fn () => $this->applier->apply($generation, $snapshot))->toThrow(InvalidSnapshot::class);
+    expect($generation->refresh()->getRawOriginal())->toBe($before);
+});
+
+it('keeps the provider completion day even when finalization happens after UTC midnight', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-02 00:01:00 UTC'));
+    $generation = Generation::factory()->create();
+    $snapshot = GenerationSnapshot::fromApi(array_replace(generationFixture('succeeded'), ['completed_at' => '2026-11-01T23:59:59Z']));
+    $this->applier->apply($generation, $snapshot);
+    expect($generation->refresh()->completed_at->toIso8601String())->toBe('2026-11-01T23:59:59+00:00');
 });

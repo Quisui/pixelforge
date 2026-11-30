@@ -84,3 +84,9 @@ Hibernation adds first-request latency. Without traffic, request-triggered catch
 ## Screenshots and GIF
 
 Screenshots and a short generation-flow GIF will be added after the owner deploys and verifies the app.
+
+## Admin report
+
+Admins can open **Report** in the sidebar at `/admin/report`. Choose up to 92 inclusive UTC days, defaulting to the last seven days ending today. Daily and per-user tables show billed charges, exact provider costs and profit, including anonymized users. Only succeeded generations count, on their provider completion day.
+
+Each page request checks Pixelforge `/v1/usage` without caching. Daily and range totals show exact differences; daily differences with a matching range total say "possible midnight shift". Missing or failed usage leaves the comparison unavailable while local figures remain visible. Download each table as a separate CSV; user exports protect names and emails against spreadsheet formulas. The report is read-only and uses the existing admin gate.
