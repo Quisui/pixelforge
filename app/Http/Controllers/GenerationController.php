@@ -16,10 +16,7 @@ final class GenerationController extends Controller
     {
         Gate::authorize('view', $generation);
 
-        return response()->json([
-            'prompt' => $generation->prompt, 'size' => $generation->size->value,
-            'quality' => $generation->quality->value, 'reference_images' => $generation->reference_images,
-        ]);
+        return response()->json($generation->retryInput());
     }
 
     public function store(StoreGenerationRequest $request, CreateGeneration $create): JsonResponse|RedirectResponse
@@ -32,6 +29,6 @@ final class GenerationController extends Controller
 
         return $request->expectsJson()
             ? response()->json(['id' => $generation->id, 'status' => $generation->status->value, 'label' => $generation->status->label()], 201)
-            : back()->with('generation_id', $generation->id);
+            : to_route('history')->with('generation_id', $generation->id);
     }
 }

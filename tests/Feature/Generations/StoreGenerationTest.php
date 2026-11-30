@@ -31,9 +31,9 @@ it('creates a pending generation with the exact estimate and queues one send aft
     Queue::assertPushed(SubmitGeneration::class, 1);
 });
 
-it('redirects an Inertia submission back with the new id', function () {
+it('redirects an Inertia submission to History with the new id', function () {
     $this->actingAs(User::factory()->create())->from('/dashboard')->post('/generations', generationInput(), ['X-Inertia' => 'true'])
-        ->assertRedirect('/dashboard')->assertSessionHas('generation_id', fn ($id) => $id === Generation::sole()->id);
+        ->assertRedirect('/history')->assertSessionHas('generation_id', fn ($id) => $id === Generation::sole()->id);
 });
 
 it('rejects invalid inputs without records or jobs', function (array $changes, string $field) {

@@ -1,8 +1,8 @@
-<!-- Direction contract — Pixelforge (seed 19bd321c, operate mode). Goes as the first body comment in resources/views/app.blade.php when UI is built (spec 005).
-THESIS: Every generation is a filed record — punched on submit, verified on return, receipt torn off the adding machine. Refuses the stock SaaS dashboard of cards, badges and a data table.
-OWN-WORLD: 1970s data-processing office. Tinted 80-column punch-card stock (manila, avocado, salmon stripe), kraft card-catalog dividers, rubber-stamp ink, adding-machine paper tape, amber microfiche-reader glass for dark mode. Harvest gold, avocado, burnt orange on manila; amber phosphor on brown-black.
-STORY: User keys a request, sees a price range printed on tape, submits, watches the record move queued → processing → succeeded/failed, and reads an itemised receipt they can trust.
-FIRST VIEWPORT: Generate = keypunch form on ruled card stock, size/quality as punched columns, estimate tape beside the Submit lever; recent records drawer below. History = card drawer; open card = microfiche image + tape receipt + event log.
-FORM: Punch-Card Records Office, rank 4 of 7, seed 19bd321c.
+<!-- Direction contract — Pixelforge (re-roll ac3ec9bb, owner steer). Goes as the first body comment in resources/views/app.blade.php.
+THESIS: A modern, calm creative tool with 1970s warmth: every generation's cost and status is plain and exact. Refuses both the generic grey SaaS dashboard and retro costume.
+OWN-WORLD: Retro-warm modern. Contemporary layout (clean grid, generous spacing, modern shadcn-vue components) with 70s color only: cream #F6F1E7 ground, espresso #2B211C ink, burnt orange #C8562B primary, olive #6B7A3A and teal #2F6F6B secondary roles, warm greys. No mustard/manila/harvest-gold. Rounded corners, soft 70s supergraphic stripes (orange/olive/teal) as thin accents only (header band, empty states). Dark mode: espresso #1E1714 ground, cream text, same accents lifted for contrast.
+STORY: User writes a prompt, sees a live price range, submits, watches status move queued → processing → succeeded/failed, reads an exact receipt.
+FIRST VIEWPORT: Generate = two-column: form left (prompt, size, quality, refs, admin-only Simulate chips), live estimate card right; History below as image cards with status pill, estimate vs charge, receipt and event timeline on expand.
+FORM: Retro-warm modern (owner steer over roll ac3ec9bb). No mascot; never Loki/TVA/Miss Minutes or look-alikes.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->

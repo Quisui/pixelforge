@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\GenerationStatus;
 use App\Enums\Quality;
 use App\Enums\Size;
+use App\Generations\GenerationImage;
 use App\Money\Rates;
 use Carbon\CarbonImmutable;
 use Database\Factories\GenerationFactory;
@@ -35,6 +36,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $charged_cents
  * @property string|null $error_code
  * @property string|null $error_message
+ * @property string|null $image_path
  * @property string|null $image_url
  * @property CarbonImmutable|null $image_url_expires_at
  * @property int $submit_attempts
@@ -66,6 +68,18 @@ class Generation extends Model
     public function scopeInFlight(Builder $query): void
     {
         $query->whereIn('status', array_filter(GenerationStatus::cases(), fn (GenerationStatus $status) => $status->isInFlight()));
+    }
+
+    public function image(?User $viewer = null): ?GenerationImage
+    {
+        return GenerationImage::for($this, $viewer);
+    }
+
+    /** @return array{prompt: string, size: string, quality: string, reference_images: list<string>} */
+    public function retryInput(): array
+    {
+        return ['prompt' => $this->prompt, 'size' => $this->size->value,
+            'quality' => $this->quality->value, 'reference_images' => $this->reference_images];
     }
 
     public function ratesObject(): ?Rates
