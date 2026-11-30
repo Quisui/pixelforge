@@ -14,3 +14,13 @@ Sources: Laravel Cloud docs (queues, object storage, Serverless Postgres, intro,
 - **Reviewer command ideas borrowed**: only the concept (idempotent create-or-update admin with credits, `--examples` real runs). Own code, written test-first.
 - **Pixelforge usage**: `/v1/usage` is per API key, so prod key must be separate from the local key; example runs only exist on the prod key.
 - **Webhook URL**: per API key in the Pixelforge dashboard; set to `https://<app>.laravel.cloud/webhooks/pixelforge` after first deploy; secret copied to `PIXELFORGE_WEBHOOK_SECRET` and redeployed.
+
+## Implementation rulings (2026-11-30)
+
+- Binding owner decisions replace the open questions: default email `reviewer@pixelforge.test`; prompt "A lighthouse on a cliff at dawn, oil painting" followed by one keyword. No mail provider. Production trusts `*` behind Cloud Edge.
+- 006 is present. `CreditLedger::topup(User, int, string): bool`, `InsufficientCredits`, and `PricingUnavailable` match the plan. The checked-in pricing table has 280 output tokens for Square/Low, less than every other combination; low also has the smallest reasoning range.
+- Both approved packages are needed now to make this branch deployable. The current [managed queue requirements](https://laravel.com/cloud/docs/queues#requirements) require `aws/aws-sdk-php` in `composer.json`; the [object storage prerequisites](https://laravel.com/cloud/docs/resources/object-storage#laravel-prerequisites) require `league/flysystem-aws-s3-v3`. Cloud injects connections and disk configuration, not these application dependencies. No mail or other direct dependency is added.
+- Example matching checks the keyword anywhere in the prompt, as the spec requires, rather than the plan's stale prefix-only sketch. Failed `unknown_outcome` rows do not suppress a new example.
+- This worktree uses `pixelforge_test_007`. No commit, push, stash, reset, cloud resource creation or deployment is part of implementation. Owner deployment tasks remain pending.
+
+- Independent review caught two account setup errors. Blank optional passwords now mean generate; reviewer emails are lowercased before lookup and storage to match Fortify login. Both have red-to-green regression tests.
