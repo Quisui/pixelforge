@@ -6,6 +6,7 @@ use App\Reviewer\ExampleRuns;
 use App\Reviewer\ReviewerAccount;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
+use Symfony\Component\Console\Output\OutputInterface;
 
 final class CreateReviewer extends Command
 {
@@ -33,7 +34,7 @@ final class CreateReviewer extends Command
         }
         $this->info('Reviewer ready: '.$user->email);
         if ($password !== null) {
-            $this->line('Password: '.$password);
+            $this->output->writeln('Password: '.$password, OutputInterface::OUTPUT_RAW);
         }
 
         if ($this->option('examples')) {
