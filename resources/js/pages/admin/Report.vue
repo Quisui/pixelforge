@@ -68,7 +68,7 @@ function download(table: 'daily' | 'users') {
             </div>
         </header>
         <form
-            class="flex flex-wrap items-end gap-4 rounded-xl border bg-card p-5 sm:p-8"
+            class="hud-panel flex flex-wrap items-end gap-4 p-5 sm:p-8"
             aria-label="Report date range"
             @submit.prevent="apply"
         >
@@ -114,17 +114,13 @@ function download(table: 'daily' | 'users') {
                 Charged amounts are what users paid.
             </p>
         </form>
-        <p
-            v-if="!usage_available"
-            role="status"
-            class="rounded-xl border bg-card p-5 text-sm"
-        >
+        <p v-if="!usage_available" role="status" class="hud-panel p-5 text-sm">
             Some Pixelforge figures are unavailable. Local totals remain
             available. Try again later to compare provider costs.
         </p>
         <section
             aria-labelledby="daily-title"
-            class="min-w-0 rounded-xl border bg-card p-5 sm:p-8"
+            class="hud-panel min-w-0 p-5 sm:p-8"
         >
             <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <h2 id="daily-title" class="text-xl">Daily report</h2>
@@ -189,14 +185,14 @@ function download(table: 'daily' | 'users') {
                             <td
                                 v-for="column in columns"
                                 :key="column.key"
-                                class="p-3 tabular-nums"
+                                class="money p-3"
                             >
                                 {{ row[column.key] }}
                             </td>
-                            <td class="p-3 tabular-nums">
+                            <td class="money p-3">
                                 {{ row.reported_label ?? 'unavailable' }}
                             </td>
-                            <td class="p-3 whitespace-nowrap tabular-nums">
+                            <td class="money p-3 whitespace-nowrap">
                                 <span v-if="row.comparison === 'match'"
                                     >✓ match</span
                                 >
@@ -229,16 +225,16 @@ function download(table: 'daily' | 'users') {
                             <td
                                 v-for="column in columns"
                                 :key="column.key"
-                                class="p-3 tabular-nums"
+                                class="money p-3"
                             >
                                 {{ daily.total[column.key] }}
                             </td>
-                            <td class="p-3 tabular-nums">
+                            <td class="money p-3">
                                 {{
                                     daily.total.reported_label ?? 'unavailable'
                                 }}
                             </td>
-                            <td class="p-3 whitespace-nowrap tabular-nums">
+                            <td class="money p-3 whitespace-nowrap">
                                 {{
                                     daily.total.comparison === 'match'
                                         ? '✓ match'
@@ -253,7 +249,7 @@ function download(table: 'daily' | 'users') {
         </section>
         <section
             aria-labelledby="users-title"
-            class="min-w-0 rounded-xl border bg-card p-5 sm:p-8"
+            class="hud-panel min-w-0 p-5 sm:p-8"
         >
             <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <h2 id="users-title" class="text-xl">Per-user report</h2>
@@ -312,7 +308,7 @@ function download(table: 'daily' | 'users') {
                             <td
                                 v-for="column in columns"
                                 :key="column.key"
-                                class="p-3 tabular-nums"
+                                class="money p-3"
                             >
                                 {{ row[column.key] }}
                             </td>
@@ -324,7 +320,7 @@ function download(table: 'daily' | 'users') {
                             <td
                                 v-for="column in columns"
                                 :key="column.key"
-                                class="p-3 tabular-nums"
+                                class="money p-3"
                             >
                                 {{ users.total[column.key] }}
                             </td>

@@ -8,6 +8,7 @@ use App\Pixelforge\GenerationSnapshot;
 use App\Pixelforge\InvalidSnapshot;
 use Carbon\CarbonImmutable;
 use Illuminate\Events\CallQueuedListener;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
@@ -132,12 +133,17 @@ it('reloads under the lock so a stale instance cannot overwrite settlement', fun
     expect($generation->refresh()->getRawOriginal())->toBe($before);
 });
 
-it('never substitutes local time for a missing succeeded completion timestamp', function () {
+it('settles with a warning and local time when succeeded completion time is missing', function () {
+    $this->travelTo(now()->startOfSecond());
+    Log::spy();
     $generation = Generation::factory()->create();
-    $before = $generation->refresh()->getRawOriginal();
     $snapshot = GenerationSnapshot::fromApi(array_replace(generationFixture('succeeded'), ['completed_at' => null]));
-    expect(fn () => $this->applier->apply($generation, $snapshot))->toThrow(InvalidSnapshot::class);
-    expect($generation->refresh()->getRawOriginal())->toBe($before);
+    expect($this->applier->apply($generation, $snapshot))->toBeTrue();
+    expect($generation->refresh()->status)->toBe(GenerationStatus::Succeeded)
+        ->and($generation->completed_at->equalTo(now()))->toBeTrue()
+        ->and($generation->provider_cost_nano)->toBe(373875000)->and($generation->charged_cents)->toBe(47)
+        ->and($generation->creditEntries()->where('kind', 'charge')->sole()->cents)->toBe(-47);
+    Log::shouldHaveReceived('warning')->once()->with('Succeeded generation missing provider completion time.', ['generation_id' => $generation->id]);
 });
 
 it('keeps the provider completion day even when finalization happens after UTC midnight', function () {

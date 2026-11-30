@@ -30,7 +30,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('history', HistoryController::class)->name('history');
 });
 
-Route::middleware(['auth', 'can:admin'])->group(function () {
+Route::middleware(['auth', 'can:admin', 'throttle:report'])->group(function () {
     Route::get('admin/report', [AdminReportController::class, 'index'])->name('admin.report');
     Route::get('admin/report/export', [AdminReportController::class, 'export'])->name('admin.report.export');
 });

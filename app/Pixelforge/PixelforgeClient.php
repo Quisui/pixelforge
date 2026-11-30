@@ -44,11 +44,14 @@ final class PixelforgeClient
                 if (! is_string($date) || ! preg_match('/\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/', $date, $parts)
                     || ! checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])
                     || $date < $first || $date > $last || isset($usage[$date])
-                    || ! is_string($cost) || ! preg_match('/\A[0-9]+\.[0-9]{9}\z/', $cost)) {
+                    || ! is_string($cost)) {
                     throw new OutcomeUnknown('Invalid usage response.');
                 }
                 try {
                     $usage[$date] = Nanodollars::parseUsd($cost);
+                    if (strlen(explode('.', $cost)[1] ?? '') !== 9) {
+                        throw new OutcomeUnknown('Invalid usage response.');
+                    }
                 } catch (InvalidArgumentException) {
                     throw new OutcomeUnknown('Invalid usage response.');
                 }

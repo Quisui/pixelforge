@@ -69,5 +69,16 @@ it('does not turn missing usage into zero or a partial range total', function (?
     $report = app(AdminReport::class)->build(CarbonImmutable::parse('2026-11-01', 'UTC'), CarbonImmutable::parse('2026-11-02', 'UTC'), $usage);
     expect($report['daily']['rows'][1])->toMatchArray(['reported_nano' => null, 'difference_nano' => null, 'reported_label' => null, 'difference_label' => null, 'comparison' => 'unavailable']);
     expect($report['daily']['total'])->toMatchArray(['generations' => 0, 'charged_cents' => 0, 'provider_nano' => 0, 'profit_nano' => 0, 'reported_nano' => null, 'comparison' => 'unavailable']);
-    expect($report['users']['rows'])->toBe([])->and($report['users']['total']['charged_label'])->toBe('$0.00');
+    expect($report['users']['rows'])->toBe([])->and($report['users']['total']['charged_label'])->toBe('$0.00')
+        ->and($report['usage_available'])->toBeFalse();
 })->with([[null], [[]], [['2026-11-01' => 0]]]);
+
+it('includes range start at exactly midnight UTC and excludes the preceding second', function () {
+    foreach (['2026-10-31T23:59:59Z', '2026-11-01T00:00:00Z'] as $date) {
+        Generation::factory()->succeeded()->create(['completed_at' => $date, 'provider_cost_nano' => 4000000, 'charged_cents' => 1]);
+    }
+    DB::statement("SET LOCAL TIME ZONE 'Asia/Tokyo'");
+    $report = app(AdminReport::class)->build(CarbonImmutable::parse('2026-11-01', 'UTC'), CarbonImmutable::parse('2026-11-01', 'UTC'), ['2026-11-01' => 4000000]);
+    expect($report['daily']['rows'][0])->toMatchArray(['date' => '2026-11-01', 'generations' => 1, 'charged_cents' => 1, 'provider_nano' => 4000000, 'comparison' => 'match']);
+    expect($report['daily']['total']['generations'])->toBe(1)->and($report['users']['rows'])->toHaveCount(1);
+});

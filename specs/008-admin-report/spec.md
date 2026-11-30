@@ -15,10 +15,10 @@
 - **Charged**: `generations.charged_cents`, what the user paid (whole cents, ceil(cost x 1.25)).
 - **Provider cost**: `generations.provider_cost_nano`, what Pixelforge billed us (integer nanodollars).
 - **Profit**: charged converted to nanodollars (1 cent = 10,000,000 nano) minus provider cost. Exact integer; shown as a 9-decimal dollar string.
-- **Report day**: the UTC calendar day of `completed_at`. A generation belongs to the day it completed, never the day it was created (this is also how `/v1/usage` counts).
+- **Report day**: the UTC calendar day of `completed_at`. Use the provider completion time when present. If a succeeded snapshot omits it, settle with local `now()` and log a warning containing only the generation id; never leave billed work unsettled.
 - **Reported cost**: the `cost_usd` Pixelforge returns for a UTC day from `GET /v1/usage`, parsed into nanodollars.
 - **Difference**: reported cost minus our provider cost for the same day, signed, exact.
-- **Unavailable**: the state shown in place of the reported cost when `/v1/usage` could not be read.
+- **Unavailable**: the state shown in place of the reported cost when `/v1/usage` could not be read or omitted that day.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -38,7 +38,7 @@ The admin opens Report and sees, for each UTC day in the range (default last 7 d
 4. **Given** every day in the range, **Then** each day has a row, including days with no generations (all zeros, and a reported cost of zero is a match).
 5. **Given** `/v1/usage` returns exactly our provider cost for a day, **Then** the row shows "✓ match"; **Given** it returns 0.000000001 more or less, **Then** the row shows the signed difference as an exact 9-decimal dollar string (`+0.000000001` / `-0.000000001`).
 6. **Given** `/v1/usage` fails (timeout, 401, 429, 5xx, malformed body), **Then** the reported-cost cells show "unavailable", the rest of the report renders normally, and the page still returns 200.
-7. **Given** a day without a row in the response (should not happen), **Then** it is treated as unavailable for that day, not as zero.
+7. **Given** a day without a row in the response (should not happen), **Then** that day and the range reported-cost and difference totals are unavailable, not zero or partial totals; `usage_available` is false. Other returned days remain comparable. A daily mismatch is labelled "possible midnight shift" only when the complete range total matches local provider cost.
 
 ---
 
@@ -94,7 +94,7 @@ Below the daily table the admin sees one row per user who had a succeeded genera
 - A succeeded generation always has `completed_at`, `provider_cost_nano` and `charged_cents` (database check from 003), so sums never meet NULL.
 - A day where Pixelforge billed generations we never created with this key (for example someone calling the API with the same key by hand) shows a nonzero difference. That is the cross-check doing its job, not a bug.
 - Profit is never negative with the 1.25 rule; the formatter is still sign-safe because the difference column can be negative.
-- A cached `/v1/usage` answer can be up to 5 minutes old; a generation completing in that window may show a transient difference. The page states the cache age.
+- Usage is fetched once per page load or daily export, without caching. A generation completing between the local query and provider response may show a transient difference. Per-user CSV exports make no usage request.
 - Anonymized users keep their generations (001), so their money stays in totals.
 
 ## Requirements *(mandatory)*
@@ -106,15 +106,15 @@ Below the daily table the admin sees one row per user who had a succeeded genera
 - **FR-005**: Provider cost and profit MUST be displayed as exact 9-decimal dollar strings via `Nanodollars`; charged MUST be displayed in dollars via `Charge::formatCents`; profit = `charged_cents x 10,000,000 - provider_cost_nano`.
 - **FR-006**: The daily table MUST list every UTC day in the range, ascending, including empty days.
 - **FR-007**: The reported cost per day MUST come from `GET /v1/usage` through `PixelforgeClient::usage(start, end)`, parsing `cost_usd` into nanodollars exactly (no float), and the difference MUST be computed in nanodollars.
-- **FR-008**: `usage()` MUST split ranges longer than 92 days into chunks of at most 92 days and merge them; it MUST send `start_date` and `end_date` as `YYYY-MM-DD` with the bearer key from config, with a timeout.
-- **FR-009**: The `/v1/usage` result MUST be cached for 5 minutes per range; failures MUST NOT be cached.
-- **FR-010**: Any `/v1/usage` failure MUST degrade to "unavailable" for the reported-cost cells; the report MUST still render and the key MUST NOT appear in output or logs.
+- **FR-008**: `usage()` MUST make one request for the validated range of at most 92 inclusive days, without chunking. It MUST send `start_date` and `end_date` as `YYYY-MM-DD` with the bearer key from config and a timeout.
+- **FR-009**: The `/v1/usage` result MUST NOT be cached. Each page load and daily CSV export fetches it anew; per-user CSV exports skip it. No manual refresh button.
+- **FR-010**: Any `/v1/usage` failure, including missing API configuration, MUST degrade to "unavailable" for the reported-cost cells; the report MUST still render and the key MUST NOT appear in output or logs.
 - **FR-011**: The per-user table MUST show one row per user with at least one succeeded generation in the range, anonymized users as "Deleted user" without email, ordered by charged desc then user id.
 - **FR-012**: Both tables MUST end with a totals row; totals of the two tables MUST agree.
 - **FR-013**: The report and CSV MUST be admin-only through the existing `admin` gate (`can:admin`), with 403 for non-admins and login redirect for guests; the sidebar link is shown only to admins.
 - **FR-014**: The range MUST default to the last 7 UTC days ending today; `start` and `end` are inclusive `YYYY-MM-DD` UTC dates; at most 92 days; `end` not after today UTC; invalid ranges fail validation before any query or HTTP call.
 - **FR-015**: CSV export MUST use a streamed download without a package, one file per table (`table=daily|users`), exact money strings, cents as integers, and formula-injection protection for text cells.
-- **FR-016**: The endpoints MUST be throttled.
+- **FR-016**: Report and both CSV exports MUST share the `report` throttle of 10 requests per minute per user. The 11th request returns 429 before queries or any additional `/v1/usage` call.
 - **FR-017**: The page MUST use the existing components and design tokens of the merged Modern HUD theme (no new theme or package). Money never animates or glows; the match state is text plus icon, not colour alone; tables have captions and header scopes; no scroll trap on narrow screens.
 - **FR-018 (negative scope)**: no repository or interface layers, no reports table or materialized view, no scheduled job, no chart, no per-API-key breakdown, no package.
 
@@ -130,7 +130,7 @@ Below the daily table the admin sees one row per user who had a succeeded genera
 - **SC-003**: With `/v1/usage` faked to equal our cost the match count equals the day count; one nano of drift shows exactly `+0.000000001` or `-0.000000001`.
 - **SC-004**: 93 days is rejected with no query and no HTTP call; 92 days renders.
 - **SC-005**: A non-admin gets 403 on both endpoints and the sidebar link is absent for them; a failing `/v1/usage` still returns 200 with "unavailable".
-- **SC-006**: Two page loads inside 5 minutes make one `/v1/usage` request.
+- **SC-006**: Two page loads make two `/v1/usage` requests. The 11th report or export request within a minute returns 429 without another usage call.
 - **SC-007**: `composer quality-gate` is green on `pixelforge_test_008`.
 
 ## Assumptions
@@ -139,16 +139,16 @@ Below the daily table the admin sees one row per user who had a succeeded genera
 - `is_admin` is already part of the serialized `auth.user` shared prop (it is not hidden); the sidebar reads it. If a test shows it is not, the plan adds it explicitly.
 - Our API key is the only key used for generations, so the report across all users should equal `/v1/usage` for that key.
 - Time is shown in UTC on this page (billing days are UTC); the page says so.
-- Chunking in `usage()` never triggers while the range is capped at 92 days; it keeps the client correct for any caller (owner decision).
+- `AdminReport::build` uses one grouped generations query by user and UTC day, plus one users lookup; PHP regroups the rows and formats all money labels. Vue performs no money math.
 
 ## Out of Scope
 
-- Real accounting, refunds, taxes, per-model or per-token-type breakdowns, charts, scheduled or emailed reports, per-key usage, date presets beyond the default, pagination of the user table (see Open questions), audit log of report views (read-only, no money moved).
+- Real accounting, refunds, taxes, per-model or per-token-type breakdowns, charts, scheduled or emailed reports, per-key usage, date presets beyond the default, pagination of the user table (see Binding decisions), audit log of report views (read-only, no money moved).
 
-## Open questions
+## Binding decisions
 
-1. **CSV shape**: two downloads (`table=daily|users`) are the default so every file is a clean rectangular table. Alternative: one file with a `section` column. Default kept unless the owner prefers one file.
-2. **Future `end`**: rejected by validation (default). Alternative: accept and let the days be zero rows.
-3. **User table size**: no pagination, all users with spend in the range (at most a few hundred for this app). Add a limit with "top N" only if the owner expects thousands.
-4. **Cache key and freshness**: 5 minutes per range, no manual refresh button (default). A "Refresh" control would need a bypass flag and a throttle.
-5. **Profit column format**: exact 9 decimals (default, same as provider cost) while charged shows cents. Alternative: show charged also as 9 decimals so the three columns line up visually.
+1. **CSV shape**: two downloads (`table=daily|users`).
+2. **Future `end`**: rejected by validation.
+3. **User table size**: no pagination at take-home scale.
+4. **Usage freshness**: no cache, no chunking, no manual refresh; one usage call per page load or daily export, protected by the shared per-user throttle.
+5. **Profit column format**: exact 9 decimals, same as provider cost; charged shows cents. PHP formats labels once.

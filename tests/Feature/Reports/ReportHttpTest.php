@@ -97,6 +97,7 @@ it('explains the 92 day bound and exposes shared admin state', function (bool $a
 it('degrades usage failures without losing local money or exposing secrets in logs', function (string $failure) {
     Http::fake(fn () => match ($failure) {
         'timeout' => throw new ConnectionException('private-report-008 private-webhook-008'),
+        'unexpected' => throw new RuntimeException('private-report-008 private-webhook-008'),
         'malformed' => Http::response('private-report-008 private-webhook-008'),
         default => Http::response(['error' => ['code' => 'invalid_api_key', 'message' => 'private-report-008 private-webhook-008']], (int) $failure),
     });
@@ -111,4 +112,35 @@ it('degrades usage failures without losing local money or exposing secrets in lo
     } finally {
         Log::getLogger()->popHandler();
     }
-})->with(['401', '429', '500', '503', 'timeout', 'malformed']);
+})->with(['401', '429', '500', '503', 'timeout', 'malformed', 'unexpected']);
+
+it('shares a ten request per minute report limit across page and exports per admin', function (string $url) {
+    Http::fake(['*' => Http::response(['data' => []])]);
+    $admin = User::factory()->create(['is_admin' => true]);
+    $this->actingAs($admin);
+    for ($i = 0; $i < 10; $i++) {
+        $this->get($i % 2 === 0 ? '/admin/report' : '/admin/report/export?table=daily')->assertOk();
+    }
+    Http::assertSentCount(10);
+    $this->get($url)->assertTooManyRequests();
+    Http::assertSentCount(10);
+    $this->actingAs(User::factory()->create(['is_admin' => true]))->get($url)->assertOk();
+    Http::assertSentCount(str_contains($url, 'table=users') ? 10 : 11);
+    $this->travel(61)->seconds();
+    $this->actingAs($admin)->get('/admin/report')->assertOk();
+    Http::assertSentCount(str_contains($url, 'table=users') ? 11 : 12);
+})->with(['/admin/report', '/admin/report/export?table=daily', '/admin/report/export?table=users']);
+
+it('keeps report and daily export available without an API key', function (string $url) {
+    config(['services.pixelforge.api_key' => null]);
+    Generation::factory()->succeeded()->create(['provider_cost_nano' => 13760000, 'charged_cents' => 2, 'completed_at' => '2026-11-01']);
+    $response = $this->actingAs(User::factory()->create(['is_admin' => true]))->get($url.'&start=2026-11-01&end=2026-11-01')->assertOk();
+    if (str_contains($url, 'export')) {
+        expect($response->streamedContent())->toContain('2026-11-01,1,2,$0.02,0.013760000,0.006240000,,');
+    } else {
+        $response->assertInertia(fn (Assert $page) => $page->where('usage_available', false)
+            ->where('daily.total.provider_label', '0.013760000')->where('daily.total.reported_nano', null)
+            ->where('daily.rows.0.comparison', 'unavailable'));
+    }
+    Http::assertNothingSent();
+})->with(['/admin/report?', '/admin/report/export?table=daily']);

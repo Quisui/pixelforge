@@ -12,6 +12,7 @@ use App\Pixelforge\InvalidSnapshot;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 final class GenerationStateApplier
 {
@@ -29,8 +30,11 @@ final class GenerationStateApplier
             if ($snapshot->status === GenerationStatus::Succeeded) {
                 $rates = $locked->ratesObject();
                 $usage = $snapshot->usage;
-                if ($rates === null || $usage === null || $snapshot->completedAt === null) {
-                    throw new InvalidSnapshot('Succeeded generation requires usage, frozen rates and provider completion time.');
+                if ($rates === null || $usage === null) {
+                    throw new InvalidSnapshot('Succeeded generation requires usage and frozen rates.');
+                }
+                if ($snapshot->completedAt === null) {
+                    Log::warning('Succeeded generation missing provider completion time.', ['generation_id' => $locked->id]);
                 }
                 $locked->usage = [
                     'input_text_tokens' => $usage->text, 'input_image_tokens' => $usage->image,

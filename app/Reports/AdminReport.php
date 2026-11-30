@@ -38,13 +38,15 @@ final class AdminReport
         $total = $this->zero();
         foreach ($groups as $group) {
             $id = (int) $group->user_id;
+            $day = $daily[$group->day];
             $users[$id] ??= $this->zero();
             foreach (['generations', 'charged_cents', 'provider_nano'] as $field) {
                 $value = (int) $group->{$field};
-                $daily[$group->day][$field] = ($daily[$group->day][$field] ?? 0) + $value;
+                $day[$field] += $value;
                 $users[$id][$field] += $value;
                 $total[$field] += $value;
             }
+            $daily[$group->day] = $day;
         }
         $userRows = [];
         foreach ($users as $id => $money) {

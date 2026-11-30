@@ -3,15 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ReportRangeRequest;
-use App\Pixelforge\OutcomeUnknown;
 use App\Pixelforge\PixelforgeClient;
-use App\Pixelforge\PixelforgeRejected;
 use App\Reports\AdminReport;
 use Carbon\CarbonImmutable;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 final class AdminReportController extends Controller
 {
@@ -59,7 +58,7 @@ final class AdminReportController extends Controller
     {
         try {
             return $client->usage($request->start(), $request->end());
-        } catch (OutcomeUnknown|PixelforgeRejected) {
+        } catch (Throwable) {
             return null;
         }
     }
