@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\AdminReportController;
 use App\Http\Controllers\CreditController;
 use App\Http\Controllers\EstimateController;
 use App\Http\Controllers\GenerateController;
@@ -27,11 +26,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('credits/purchase', [CreditController::class, 'purchase'])->middleware('throttle:purchase')->name('credits.purchase');
     Route::get('generate', GenerateController::class)->name('generate');
     Route::get('history', HistoryController::class)->name('history');
-});
-
-Route::middleware(['auth', 'can:admin', 'throttle:report'])->group(function () {
-    Route::get('admin/report', [AdminReportController::class, 'index'])->name('admin.report');
-    Route::get('admin/report/export', [AdminReportController::class, 'export'])->name('admin.report.export');
 });
 
 require __DIR__.'/settings.php';

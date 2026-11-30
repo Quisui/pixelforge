@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
-import { ChartNoAxesColumn, History, ImagePlus, Wallet } from '@lucide/vue';
+import { Link } from '@inertiajs/vue3';
+import { History, ImagePlus, Wallet } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
@@ -15,19 +14,14 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { generate, history } from '@/routes';
-import { report } from '@/routes/admin';
 import { index as creditsIndex } from '@/routes/credits';
 import type { NavItem } from '@/types';
 
-const page = usePage();
-const mainNavItems = computed<NavItem[]>(() => [
+const mainNavItems: NavItem[] = [
     { title: 'Generate', href: generate(), icon: ImagePlus },
     { title: 'History', href: history(), icon: History },
     { title: 'Credits', href: creditsIndex(), icon: Wallet },
-    ...(page.props.auth.user.is_admin
-        ? [{ title: 'Report', href: report(), icon: ChartNoAxesColumn }]
-        : []),
-]);
+];
 </script>
 
 <template>

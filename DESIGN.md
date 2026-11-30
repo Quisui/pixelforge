@@ -195,7 +195,3 @@ Use the shared money style for estimates, balance, holds, purchases, ledger amou
 - Don't use orange, peach, rust, yellow, scanline overlays, or background noise.
 - Don't use Young Serif, large mono headings, external fonts, or franchise names, logos, characters, or look-alikes.
 - Don't add glow in light mode or animate panel contents that contain money.
-
-### Admin report
-
-Report uses the workspace heading, `hud-panel` surfaces for the range form, availability notice and both tables, existing inputs and outline download buttons. Both semantic tables have captions, scoped headers and totals; numeric cells use the `money` utility for static, high-contrast tabular figures without glow or animation. Each table scrolls in its own labelled, keyboard-focusable region at phone widths. UTC dates and exact differences stay visible; matches use a check mark and text, unavailable comparisons include recovery guidance, and possible midnight shifts are labelled. The sidebar places Report after Credits for admins only.
