@@ -11,8 +11,8 @@ use Illuminate\Validation\ValidationException;
 require __DIR__.'/../../vendor/autoload.php';
 $app = require __DIR__.'/../../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
-if (config('database.connections.pgsql.database') !== 'pixelforge_test_003') {
-    throw new RuntimeException('Concurrency worker requires the isolated 003 database.');
+if (! str_starts_with((string) config('database.connections.pgsql.database'), 'pixelforge_test')) {
+    throw new RuntimeException('Concurrency worker must run against a test database.');
 }
 DB::statement("SET application_name = 'generate_race_worker'");
 DB::statement("SET lock_timeout = '5s'");
