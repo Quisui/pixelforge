@@ -42,7 +42,7 @@ it('revokes sessions and remember tokens when resetting a password', function ()
     expect(Hash::check('new-password', $this->user->password))->toBeTrue();
 
     $this->post(route('login.store'), ['email' => $email, 'password' => 'new-password'])
-        ->assertSessionHasNoErrors()->assertRedirect(route('dashboard', absolute: false));
+        ->assertSessionHasNoErrors()->assertRedirect(route('generate', absolute: false));
     $this->assertAuthenticatedAs($this->user);
 });
 
@@ -128,7 +128,7 @@ it('fully reclaims a pre-hijacked account through password reset', function () {
     $registration = $this->post(route('register.store'), [
         'name' => 'Attacker', 'email' => 'victim@example.com',
         'password' => 'attacker-password', 'password_confirmation' => 'attacker-password',
-    ])->assertSessionHasNoErrors()->assertRedirect('/dashboard');
+    ])->assertSessionHasNoErrors()->assertRedirect('/generate');
     $user = User::where('email', 'victim@example.com')->firstOrFail();
     $attackerSession = session()->getId();
     $attackerCookie = $registration->getCookie(config('session.cookie'))->getValue();
@@ -168,7 +168,7 @@ it('revokes only other sessions on email changes and preserves sessions on name 
     app()->forgetInstance('session.store');
     Auth::forgetGuards();
     $login = $this->post(route('login.store'), ['email' => $this->user->email, 'password' => 'password'])
-        ->assertSessionHasNoErrors()->assertRedirect('/dashboard');
+        ->assertSessionHasNoErrors()->assertRedirect('/generate');
     $this->withCredentials()->withCookie(config('session.cookie'), $login->getCookie(config('session.cookie'))->getValue());
     Auth::forgetGuards();
     $currentSession = session()->getId();

@@ -3,6 +3,7 @@
 namespace App\Generations;
 
 use App\Enums\GenerationStatus;
+use App\Events\GenerationFinalized;
 use App\Models\Generation;
 use App\Money\Charge;
 use App\Pixelforge\GenerationSnapshot;
@@ -60,6 +61,9 @@ final class GenerationStateApplier
                 $locked->usage = null;
             }
             $locked->save();
+            if ($status->isFinal()) {
+                GenerationFinalized::dispatch($locked);
+            }
 
             return $status->isFinal();
         });

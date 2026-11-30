@@ -5,12 +5,15 @@ use App\Generations\GenerationStateApplier;
 use App\Jobs\SubmitGeneration;
 use App\Models\Generation;
 use App\Pixelforge\GenerationSnapshot;
+use Illuminate\Events\CallQueuedListener;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Pipeline\Pipeline;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
+    Queue::fake([CallQueuedListener::class]);
     config(['services.pixelforge.base_url' => 'https://example.test/v1', 'services.pixelforge.api_key' => 'test-secret']);
     Http::preventStrayRequests();
 });

@@ -38,8 +38,9 @@ Every cent accounted for. A price range before submitting, an itemised receipt a
 
 ## Brand Commitments
 
-- Original 1970s retro-futurist bureaucratic-office theme. No Loki, TVA or Miss Minutes names, logos, characters, quotes, or look-alikes. No clock mascot.
-- Visual theming must never obscure money or status. Costs never animate.
+- Retro-warm modern: contemporary layouts with a 1970s color palette (cream, espresso, burnt orange, olive, teal). No mustard or manila yellow, no retro costume.
+- No Loki, TVA or Miss Minutes names, logos, characters, quotes or look-alikes. No mascot.
+- Visual theming never obscures money or status. Costs never animate.
 
 ## Evidence on Hand
 

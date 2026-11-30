@@ -1,18 +1,11 @@
 <?php
 
-namespace Tests\Feature;
+use App\Models\User;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
+it('redirects guests home to login', function () {
+    $this->get(route('home'))->assertRedirect('/login');
+});
 
-class ExampleTest extends TestCase
-{
-    use RefreshDatabase;
-
-    public function test_returns_a_successful_response()
-    {
-        $response = $this->get(route('home'));
-
-        $response->assertOk();
-    }
-}
+it('redirects authenticated users home to generate', function () {
+    $this->actingAs(User::factory()->create())->get(route('home'))->assertRedirect('/generate');
+});

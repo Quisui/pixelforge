@@ -4,12 +4,12 @@ use App\Models\User;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
-it('opens the dashboard immediately after registration and login and ignores admin input', function () {
+it('opens Generate immediately after registration and login and ignores admin input', function () {
     Notification::fake();
     $this->post(route('register.store'), [
         'name' => 'New User', 'email' => 'new@example.com',
         'password' => 'password', 'password_confirmation' => 'password', 'is_admin' => true,
-    ])->assertSessionHasNoErrors()->assertRedirect('/dashboard');
+    ])->assertSessionHasNoErrors()->assertRedirect('/generate');
     $user = User::where('email', 'new@example.com')->firstOrFail();
     expect($user->is_admin)->toBeFalse();
     expect($user->email_verified_at)->toBeNull();
@@ -21,7 +21,7 @@ it('opens the dashboard immediately after registration and login and ignores adm
         ->component('settings/Profile')->missing('mustVerifyEmail'));
     $this->post(route('logout'));
     $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
-        ->assertSessionHasNoErrors()->assertRedirect('/dashboard');
+        ->assertSessionHasNoErrors()->assertRedirect('/generate');
     $this->assertAuthenticatedAs($user);
     $this->get(route('dashboard'))->assertOk();
 });

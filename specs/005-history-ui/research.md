@@ -1,0 +1,16 @@
+# Research: Generate and History UI
+
+- **Decision: Inertia `usePoll(3000, {only:['generations']})`, started and stopped by a watcher.** Owner chose polling over Reverb. Partial reload keeps shared props out of every poll. Inertia pauses polling in hidden tabs by default (no wasted requests on the hibernating Starter database). Alternative `setInterval` + `router.reload` rejected: reimplements what ships in Inertia.
+- **Decision: server-side money display.** The 002 helpers already format cents and nanodollars; duplicating them in TypeScript risks float drift (constitution I). The only number the browser computes is nothing: marker position arrives as basis points.
+- **Decision: receipt amounts at provider rate + 25% + round up.** Line `tokens x frozen rate` is exact in nanodollars; four lines sum exactly to the subtotal; one ceil step gives the stored charge. Allocating the charge per line would need rounding rules that do not add up. Owner question recorded (spec Q1).
+- **Decision: if recomputed charge != stored charge, hide the breakdown.** The stored value is the truth; a recomputation must never contradict it on screen.
+- **Decision: stable signed URL via rounded expiry.** `temporaryUrl` signs the expiry timestamp; without rounding each poll changes the `src` and the image reloads every 3 s. Rounding to a 15-minute boundary makes the string identical inside a window. Alternative (client-side cache of first URL) rejected: more JS state.
+- **Decision: `Generation::image()` is one method, not a factory class.** `Storage::disk()` is already Laravel's filesystem factory/adapter; wrapping it adds nothing. Three branches, one place, unit-testable with `Storage::fake`.
+- **Decision: image copy triggered by `GenerationFinalized` listener, not inside the applier.** The applier must stay a pure state/money writer and run inside a lock; a download inside it would hold the lock. The listener only dispatches a job.
+- **Decision: PNG validation by `Content-Type` and size, not decoding.** Decoding needs GD or a package; the host is Pixelforge, not user input. Magic-byte check (`\x89PNG`) added because it is 8 bytes of code. Ceiling: a hostile provider could still send a large valid PNG under 10 MB.
+- **Decision: events are one row per event id with a delivery count (004).** The timeline shows "received 3 times" instead of 3 rows; keeps the card short and matches the grading story (duplicates and late arrivals visible).
+- **Decision: Vue Bits by copy-in, gated.** Components are source files from the shadcn registry, so no package; they count as new code and need the owner's approval first. The pages are fully functional without them.
+- **Decision: prefilled Retry through `?retry=` on Generate.** Server-side prefill avoids a client fetch and flash of empty form; the same `retryInput()` method serves 003's JSON route.
+- **Decision: `aria-live="polite"` single region.** One region announcing diffs avoids every card chattering on each poll; first load announces nothing.
+- **Known limit:** no JS unit tests (no runner); client logic is kept in small typed pure functions (`hasNonFinal`, `statusTransitions`) and checked by vue-tsc plus manual passes. Adding Vitest is an owner decision.
+- **Known limit:** `Intl` local time depends on the browser; UTC is always available on hover and to screen readers.

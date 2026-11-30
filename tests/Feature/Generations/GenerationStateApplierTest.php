@@ -6,8 +6,11 @@ use App\Generations\SubmissionRecorder;
 use App\Models\Generation;
 use App\Pixelforge\GenerationSnapshot;
 use App\Pixelforge\InvalidSnapshot;
+use Illuminate\Events\CallQueuedListener;
+use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
+    Queue::fake([CallQueuedListener::class]);
     $this->applier = new GenerationStateApplier;
     $this->recorder = new SubmissionRecorder($this->applier);
 });

@@ -16,7 +16,7 @@ trait GenerationInputRules
             'size' => ['required', Rule::enum(Size::class)],
             'quality' => ['required', Rule::enum(Quality::class)],
             'reference_images' => ['sometimes', 'array', 'list', 'max:4'],
-            'reference_images.*' => ['required', 'string', 'url:http,https'],
+            'reference_images.*' => ['required', 'string', 'url:https'],
         ];
     }
 }

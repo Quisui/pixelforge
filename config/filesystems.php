@@ -28,7 +28,17 @@ return [
     |
     */
 
+    'generation_images_disk' => env('GENERATION_IMAGES_DISK', 'generation_images'),
+
     'disks' => [
+        'generation_images' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/images'),
+            'url' => '/generation-images',
+            'serve' => true,
+            'visibility' => 'private',
+            'throw' => true,
+        ],
 
         'local' => [
             'driver' => 'local',
