@@ -1,5 +1,5 @@
-import { useMediaQuery } from '@vueuse/core';
-import { ref, watch, type Ref } from 'vue';
+import { useMediaQuery, useNetwork } from '@vueuse/core';
+import { computed, ref, watch, type Ref } from 'vue';
 import type { GenerationRecord } from '@/types/generation';
 
 export function localTime(iso: string): string {
@@ -26,7 +26,11 @@ export function statusTransitions(
 }
 
 export function useGenerationUi(rows?: Ref<GenerationRecord[]>) {
-    const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
+    const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+    const { saveData } = useNetwork();
+    const reduced = computed(
+        () => reducedMotion.value || saveData.value === true,
+    );
     const announcement = ref('');
     if (rows) {
         let previous = new Map(rows.value.map((row) => [row.id, row.status]));

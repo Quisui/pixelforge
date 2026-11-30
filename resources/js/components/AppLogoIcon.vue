@@ -20,9 +20,23 @@ defineProps<Props>();
         :class="className"
         v-bind="$attrs"
     >
-        <rect x="4" y="23" width="24" height="5" rx="2.5" fill="#C8562B" />
-        <rect x="4" y="30" width="24" height="5" rx="2.5" fill="#B2C17D" />
-        <rect x="4" y="16" width="18" height="5" rx="2.5" fill="#8AC2B9" />
+        <rect
+            x="4"
+            y="23"
+            width="24"
+            height="5"
+            rx="0.5"
+            fill="var(--primary)"
+        />
+        <rect
+            x="4"
+            y="30"
+            width="24"
+            height="5"
+            rx="0.5"
+            fill="var(--border)"
+        />
+        <rect x="4" y="16" width="18" height="5" rx="0.5" fill="var(--teal)" />
         <path
             d="m29 3 2.5 7.5L39 13l-7.5 2.5L29 23l-2.5-7.5L19 13l7.5-2.5Z"
             fill="currentColor"

@@ -9,7 +9,7 @@ defineProps<{ events: EventRow[] }>();
         <p v-if="!events.length" class="text-sm text-muted-foreground">
             No events received. Status is also checked by polling.
         </p>
-        <ol v-else class="space-y-3 border-l pl-4 text-sm">
+        <ol v-else class="event-list space-y-3 border-l pl-4 text-sm">
             <li v-for="(event, index) in events.slice(0, 20)" :key="index">
                 <time
                     :datetime="event.first_received_at"
@@ -34,7 +34,10 @@ defineProps<{ events: EventRow[] }>();
             <summary class="cursor-pointer underline underline-offset-4">
                 Show all {{ events.length }} events
             </summary>
-            <ol start="21" class="mt-3 space-y-3 border-l pl-4 text-sm">
+            <ol
+                start="21"
+                class="event-list mt-3 space-y-3 border-l pl-4 text-sm"
+            >
                 <li v-for="(event, index) in events.slice(20)" :key="index">
                     <time
                         :datetime="event.first_received_at"

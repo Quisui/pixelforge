@@ -8,6 +8,7 @@ import ReferenceUrls from '@/components/generate/ReferenceUrls.vue';
 import SimulateChips from '@/components/generate/SimulateChips.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
+import { useHudSound } from '@/composables/useHudSound';
 import { useEstimate } from '@/composables/useEstimate';
 import { index as creditsIndex } from '@/routes/credits';
 import type { GenerationInput } from '@/types/generation';
@@ -26,11 +27,13 @@ const props = defineProps<{
 }>();
 const form = useForm(props.prefill ?? props.defaults);
 const estimate = useEstimate(form);
+const { play } = useHudSound();
 const creditsError = computed(() => {
     const errors: Record<string, string | undefined> = form.errors;
     return errors.credits;
 });
 function submit() {
+    play('submit');
     form.transform((data) => ({
         ...data,
         reference_images: data.reference_images.filter(

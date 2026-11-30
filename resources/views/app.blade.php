@@ -19,17 +19,18 @@
             })();
         </script>
 
-        {{-- Inline style to set the HTML background color based on our theme in app.css --}}
+        {{-- Match the theme before the stylesheet loads. CSP permits inline styles without a nonce. --}}
         <style>
             html {
-                background-color: #F6F1E7;
+                background-color: #ffffff;
             }
 
             html.dark {
-                background-color: #1E1714;
+                background-color: #0a0a0a;
             }
         </style>
 
+        <link rel="preload" href="/fonts/ShareTechMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 
 
@@ -39,12 +40,13 @@
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
-<!-- Direction contract — Pixelforge (re-roll ac3ec9bb, owner steer). Goes as the first body comment in resources/views/app.blade.php.
-THESIS: A modern, calm creative tool with 1970s warmth: every generation's cost and status is plain and exact. Refuses both the generic grey SaaS dashboard and retro costume.
-OWN-WORLD: Retro-warm modern. Contemporary layout (clean grid, generous spacing, modern shadcn-vue components) with 70s color only: cream #F6F1E7 ground, espresso #2B211C ink, burnt orange #C8562B primary, olive #6B7A3A and teal #2F6F6B secondary roles, warm greys. No mustard/manila/harvest-gold. Rounded corners, soft 70s supergraphic stripes (orange/olive/teal) as thin accents only (header band, empty states). Dark mode: espresso #1E1714 ground, cream text, same accents lifted for contrast.
-STORY: User writes a prompt, sees a live price range, submits, watches status move queued → processing → succeeded/failed, reads an exact receipt.
-FIRST VIEWPORT: Generate = two-column: form left (prompt, size, quality, refs, admin-only Simulate chips), live estimate card right; History below as image cards with status pill, estimate vs charge, receipt and event timeline on expand.
-FORM: Retro-warm modern (owner steer over roll ac3ec9bb). The concept roll ac3ec9bb was run by the orchestrator and overridden by the owner's steer. No mascot; never Loki/TVA/Miss Minutes or look-alikes.
+<!-- Direction contract v4 — Pixelforge "Modern HUD" (owner steer 2026-11-30; replaces retro-warm modern and Retro HUD v3). First body comment in resources/views/app.blade.php.
+THESIS: A modern, clean console in the visual language of the Pixelforge/PromptEdit site, with a holographic HUD layer that makes status and exact cost feel alive — never retro costume.
+OWN-WORLD: Base = their site: near-black #0a0a0a ground, white #fafafa text, #262626 borders, 8px radius, system sans for body and headings (no webfont download). HUD layer: teal/cyan glow accents #2eb88a / #2a9d90 and blue #2662d9 (primary actions, focus rings, status lights, thin glowing hairlines on panel edges, subtle grid/noise-free glass). NO orange, peach, rust or yellow anywhere. Mono (Share Tech Mono, self-hosted) ONLY for small readouts/labels/IDs, never big headings. No scanline overlay. Light mode: white ground, #0a0a0a text, same teal/blue accents, no glow.
+MOTION (original, playful, smooth; all disabled under prefers-reduced-motion): panels flicker-in like a hologram on mount (opacity/blur step, ≤400ms); page headings type in once; a scan beam sweeps across a card while its generation is processing; status dots pulse for in-flight states; the image 'materializes' (blur/clip reveal) on success — reuse/restyle the existing Vue Bits accents. MONEY RULE: amounts never animate, never glow; plain high-contrast tabular numerals.
+STORY: write prompt → live price readout → submit → watch status lights → read exact receipt.
+FIRST VIEWPORT: Generate = two-column console (form left, estimate readout right); History = stacked glass cards; Credits = balance readout + 3 packs + ledger.
+FORM: Concept roll ac3ec9bb, overridden by owner steer 2026-11-30. Modern HUD (owner steer, referenced the Pixelforge site + a retro-futurist hologram UI). Original: no Marvel/TVA/E.D.I.T.H./Stark/Miss Minutes names, logos, characters or look-alikes.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->
 

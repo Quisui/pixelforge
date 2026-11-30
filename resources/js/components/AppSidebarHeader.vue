@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { Volume2, VolumeX } from '@lucide/vue';
+import { watchEffect } from 'vue';
+import { Button } from '@/components/ui/button';
+import { useHudSound } from '@/composables/useHudSound';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem } from '@/types';
@@ -11,6 +15,14 @@ withDefaults(
         breadcrumbs: () => [],
     },
 );
+const { enabled, blocked, toggle } = useHudSound();
+watchEffect(() => {
+    if (typeof document !== 'undefined') {
+        document.documentElement.dataset.hudMotion = blocked.value
+            ? 'off'
+            : 'on';
+    }
+});
 </script>
 
 <template>
@@ -23,5 +35,22 @@ withDefaults(
                 <Breadcrumbs :breadcrumbs="breadcrumbs" />
             </template>
         </div>
+        <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            class="ml-auto"
+            :aria-pressed="enabled"
+            :disabled="blocked"
+            :title="
+                blocked
+                    ? 'Sound disabled by reduced motion or Save-Data'
+                    : 'Toggle UI sounds'
+            "
+            @click="toggle"
+        >
+            <component :is="enabled ? Volume2 : VolumeX" aria-hidden="true" />
+            Sound
+        </Button>
     </header>
 </template>

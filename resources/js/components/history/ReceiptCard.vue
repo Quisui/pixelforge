@@ -13,7 +13,7 @@ defineProps<{ receipt: Receipt | null; charged: string }>();
             <dl class="space-y-4 text-sm">
                 <div v-for="line in receipt.lines" :key="line.label">
                     <dt>{{ line.label }}</dt>
-                    <dd class="mt-1 text-xs break-words tabular">
+                    <dd class="mt-1 money text-sm break-words tabular">
                         {{ line.tokens }} tokens<template v-if="line.rate">
                             × {{ line.rate }} / 1M<br />=
                             {{ line.amount }}</template
@@ -23,7 +23,7 @@ defineProps<{ receipt: Receipt | null; charged: string }>();
             </dl>
             <div
                 v-if="receipt.subtotal"
-                class="mt-5 space-y-3 border-t border-solid pt-4 text-xs tabular"
+                class="mt-5 money space-y-3 border-t border-solid pt-4 text-sm tabular"
             >
                 <p class="flex flex-wrap justify-between gap-1">
                     <span>Subtotal</span><span>{{ receipt.subtotal }}</span>
@@ -37,7 +37,7 @@ defineProps<{ receipt: Receipt | null; charged: string }>();
                 Itemised prices unavailable. The stored charge below is final.
             </p>
         </template>
-        <p class="mt-5 border-t-2 pt-3 font-bold tabular">
+        <p class="mt-5 money border-t-2 pt-3 text-base font-bold tabular">
             Charged {{ charged }}
         </p>
     </section>

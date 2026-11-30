@@ -1,28 +1,33 @@
 <!-- Adapted from Vue Bits ShinyText registry, David Haz, MIT + Commons Clause.
-     https://vue-bits.dev/r/ShinyText.json. Decorative scanline only; text stays static. -->
-<template><div aria-hidden="true" class="scanline-shimmer" /></template>
+     https://vue-bits.dev/r/ShinyText.json. Decorative processing beam only; text stays static. -->
+<template><div aria-hidden="true" class="scan-beam" /></template>
 <style scoped>
-.scanline-shimmer {
-    height: 0.4rem;
+.scan-beam {
+    position: absolute;
+    z-index: 1;
+    inset: 0 auto 0 0;
+    width: 35%;
+    pointer-events: none;
     background: linear-gradient(
         90deg,
-        transparent 30%,
-        var(--teal) 50%,
-        transparent 70%
+        transparent,
+        color-mix(in srgb, var(--teal) 12%, transparent),
+        transparent
     );
-    background-size: 200% 100%;
-    animation: scanline 2.5s linear infinite;
+    animation: scan-beam 2.5s linear infinite;
 }
-@keyframes scanline {
+@keyframes scan-beam {
     from {
-        background-position: 200% 0;
+        transform: translateX(-100%);
     }
     to {
-        background-position: -200% 0;
+        transform: translateX(300%);
     }
 }
-@media (prefers-reduced-motion: reduce) {
-    .scanline-shimmer {
+@media (prefers-reduced-motion: reduce),
+    (prefers-contrast: more),
+    (forced-colors: active) {
+    .scan-beam {
         animation: none;
         display: none;
     }

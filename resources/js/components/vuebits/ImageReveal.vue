@@ -10,14 +10,18 @@
 @keyframes image-reveal {
     from {
         opacity: 0.3;
-        filter: blur(4px);
+        filter: blur(8px);
+        clip-path: inset(0 0 100% 0);
     }
     to {
         opacity: 1;
         filter: blur(0);
+        clip-path: inset(0);
     }
 }
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce),
+    (prefers-contrast: more),
+    (forced-colors: active) {
     .image-reveal {
         animation: none;
     }

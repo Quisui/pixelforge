@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 768 768" fill="none">
+  <defs>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" stroke="#2a9d90" stroke-opacity=".08"/>
+    </pattern>
+    <radialGradient id="field" cx="0" cy="0" r="1" gradientTransform="translate(384 384) scale(384)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2eb88a" stop-opacity=".07"/>
+      <stop offset="1" stop-color="#2eb88a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#field)" d="M0 0h768v768H0z"/>
+  <path fill="url(#grid)" d="M0 0h768v768H0z"/>
+  <path d="M192 176v32m-16-16h32m368 368v32m-16-16h32" stroke="#2eb88a" stroke-opacity=".12"/>
+</svg>

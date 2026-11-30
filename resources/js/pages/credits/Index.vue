@@ -3,6 +3,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
+import { useHudSound } from '@/composables/useHudSound';
 import { localTime } from '@/composables/useGenerationUi';
 
 import { index as creditsIndex, purchase } from '@/routes/credits';
@@ -28,12 +29,14 @@ const props = defineProps<{
 }>();
 const form = useForm({ pack: 10, token: props.purchase_token });
 const purchased = ref(false);
+const { play } = useHudSound();
 function buy(pack: number) {
     form.pack = pack;
     form.post(purchase.url(), {
         preserveScroll: true,
         onSuccess: () => {
             purchased.value = true;
+            play('credits');
         },
     });
 }
@@ -62,21 +65,20 @@ const labels = {
         </header>
         <section
             aria-labelledby="balance-title"
-            class="rounded-xl border bg-card p-5 sm:p-8"
+            class="hud-panel p-5 sm:p-8"
+            :class="{ 'balance-added': purchased }"
         >
             <h2 id="balance-title" class="text-lg">Available balance</h2>
-            <p class="mt-3 text-4xl font-semibold tabular-nums">
+            <p class="mt-3 money text-4xl font-semibold tabular-nums">
                 {{ money(balance_cents) }}
             </p>
             <p class="mt-3 text-sm text-muted-foreground">
-                {{ money(held_cents) }} held for generations in progress. Holds
-                are already deducted from your available balance.
+                <span class="money">{{ money(held_cents) }}</span> held for
+                generations in progress. Holds are already deducted from your
+                available balance.
             </p>
         </section>
-        <section
-            aria-labelledby="buy-title"
-            class="my-8 rounded-xl border bg-card p-5 sm:p-8"
-        >
+        <section aria-labelledby="buy-title" class="hud-panel my-8 p-5 sm:p-8">
             <h2 id="buy-title" class="text-xl">Buy credits</h2>
             <p class="mt-2 text-sm text-muted-foreground">
                 Demo purchases add credits instantly. No payment or card details
@@ -86,6 +88,8 @@ const labels = {
                 <Button
                     v-for="pack in packs"
                     :key="pack.value"
+                    variant="outline"
+                    class="money"
                     :disabled="form.processing || purchased"
                     @click="buy(pack.value)"
                 >
@@ -111,11 +115,11 @@ const labels = {
             <h2 id="ledger-title" class="mb-5 text-xl">Credit history</h2>
             <p
                 v-if="!entries.data.length"
-                class="rounded-xl border bg-card p-5 text-muted-foreground"
+                class="hud-panel p-5 text-muted-foreground"
             >
                 No credit activity yet. Choose a pack to start creating.
             </p>
-            <ol v-else class="divide-y rounded-xl border bg-card px-5 sm:px-8">
+            <ol v-else class="hud-panel divide-y px-5 sm:px-8">
                 <li
                     v-for="entry in entries.data"
                     :key="entry.id"
@@ -135,7 +139,7 @@ const labels = {
                             Generation {{ entry.generation_id }}
                         </p>
                     </div>
-                    <p class="font-semibold tabular-nums">
+                    <p class="money font-semibold tabular-nums">
                         {{ entry.cents > 0 ? '+' : '' }}{{ money(entry.cents) }}
                     </p>
                 </li>

@@ -14,7 +14,7 @@ const verdict = computed(
 <template>
     <div v-if="generation.marker" class="mt-4 space-y-2 text-sm">
         <p>{{ verdict }}</p>
-        <div class="relative mx-1 h-2 border bg-muted" aria-hidden="true">
+        <div class="range-track" aria-hidden="true">
             <span
                 class="absolute -top-1 h-4 w-1 -translate-x-1/2 bg-foreground"
                 :style="{
@@ -22,7 +22,7 @@ const verdict = computed(
                 }"
             />
         </div>
-        <div class="flex justify-between tabular" aria-hidden="true">
+        <div class="flex money justify-between tabular" aria-hidden="true">
             <span>{{ generation.estimate.min }}</span
             ><span>{{ generation.estimate.max }}</span>
         </div>
