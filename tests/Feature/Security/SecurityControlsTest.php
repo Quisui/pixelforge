@@ -133,6 +133,20 @@ it('allows the configured image bucket origin and restricts HSTS to production H
     expect($this->get('/login')->headers->get('Content-Security-Policy'))->toContain('https://bucket.example.test')->not->toContain('/images');
 });
 
+it('omits the bucket origin when the disk URL is null or empty', function (?string $url) {
+    config([
+        'filesystems.generation_images_disk' => 'generation_images',
+        'filesystems.disks.generation_images.url' => $url,
+        'services.pixelforge.base_url' => 'https://provider.example.test/v1',
+    ]);
+
+    $response = $this->get('/login')->assertOk()->assertHeader('Content-Security-Policy');
+    $policy = $response->headers->get('Content-Security-Policy');
+    $images = collect(explode(';', $policy))->first(fn ($directive) => str_starts_with(trim($directive), 'img-src'));
+
+    expect(trim($images))->toBe("img-src 'self' data: https://provider.example.test");
+})->with([null, '']);
+
 it('allows hot Vite and websocket origins only while the hot file exists', function () {
     $hot = Vite::hotFile();
     expect(is_file($hot))->toBeFalse();
