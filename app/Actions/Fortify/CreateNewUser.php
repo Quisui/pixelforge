@@ -14,6 +14,8 @@ class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;
 
+    public function __construct(private CreditLedger $ledger) {}
+
     /**
      * Validate and create a newly registered user.
      *
@@ -32,7 +34,7 @@ class CreateNewUser implements CreatesNewUsers
                 'email' => $input['email'],
                 'password' => $input['password'],
             ]);
-            app(CreditLedger::class)->topup($user, 100, 'signup');
+            $this->ledger->topup($user, 100, 'signup');
 
             return $user;
         });

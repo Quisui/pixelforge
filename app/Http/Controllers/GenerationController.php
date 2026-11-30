@@ -24,7 +24,11 @@ final class GenerationController extends Controller
         try {
             $generation = $create->create($request->user(), $request->validated());
         } catch (PricingUnavailable) {
-            return response()->json(['message' => 'Pricing is temporarily unavailable. Try again shortly.'], 503);
+            $message = 'Pricing is temporarily unavailable. Try again shortly.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], 503)
+                : back()->withErrors(['prompt' => $message]);
         }
 
         return $request->expectsJson()

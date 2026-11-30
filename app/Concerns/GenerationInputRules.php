@@ -4,6 +4,7 @@ namespace App\Concerns;
 
 use App\Enums\Quality;
 use App\Enums\Size;
+use App\Models\Generation;
 use Illuminate\Validation\Rule;
 
 trait GenerationInputRules
@@ -15,7 +16,7 @@ trait GenerationInputRules
             'prompt' => ['required', 'string', 'min:1', 'max:4000', 'regex:/\S/u'],
             'size' => ['required', Rule::enum(Size::class)],
             'quality' => ['required', Rule::enum(Quality::class)],
-            'reference_images' => ['sometimes', 'array', 'list', 'max:4'],
+            'reference_images' => ['sometimes', 'array', 'list', 'max:'.Generation::MAX_REFERENCES],
             'reference_images.*' => ['required', 'string', 'url:https'],
         ];
     }

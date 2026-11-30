@@ -13,12 +13,12 @@ beforeEach(function () {
 
 it('queues catch-up once per minute across authenticated requests', function () {
     $this->actingAs(User::factory()->create());
-    $this->get('/dashboard')->assertOk();
-    $this->get('/dashboard')->assertOk();
-    $this->get('/dashboard')->assertOk();
+    $this->get('/generate')->assertOk();
+    $this->get('/generate')->assertOk();
+    $this->get('/generate')->assertOk();
     Queue::assertPushed(CatchUpGenerations::class, 1);
     $this->travel(61)->seconds();
-    $this->get('/dashboard')->assertOk();
+    $this->get('/generate')->assertOk();
     Queue::assertPushed(CatchUpGenerations::class, 2);
 });
 
@@ -36,23 +36,23 @@ it('uses an atomic cache add to coalesce callers', function () {
     Queue::assertPushed(CatchUpGenerations::class, 1);
 });
 
-it('skips cache writes while the catch-up throttle is held', function () {
-    Cache::shouldReceive('has')->once()->with('catch-up-generations')->andReturn(true);
-    Cache::shouldNotReceive('add');
-    $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk();
-    Queue::assertNotPushed(CatchUpGenerations::class);
+it('does not extend an existing throttle when a request finds it held', function () {
+    Cache::put('catch-up-generations', true, 60);
+    $this->travel(59)->seconds();
+    CatchUpGenerations::dispatchThrottled();
+    Queue::assertNothingPushed();
+    $this->travel(2)->seconds();
+    CatchUpGenerations::dispatchThrottled();
+    Queue::assertPushed(CatchUpGenerations::class, 1);
 });
 
 it('keeps authenticated requests successful when catch-up cache or queue is unavailable', function (string $failure) {
     Log::spy();
     if ($failure === 'cache') {
-        Cache::shouldReceive('has')->with('catch-up-generations')->andReturn(false);
         Cache::shouldReceive('add')->once()->with('catch-up-generations', true, 60)->andThrow(new RuntimeException('secret'));
-    } elseif ($failure === 'cache-read') {
-        Cache::shouldReceive('has')->once()->with('catch-up-generations')->andThrow(new RuntimeException('secret'));
     } else {
         Queue::shouldReceive('connection')->andThrow(new RuntimeException('secret'));
     }
-    $this->actingAs(User::factory()->create())->get('/dashboard')->assertOk();
+    $this->actingAs(User::factory()->create())->get('/generate')->assertOk();
     Log::shouldHaveReceived('warning')->once()->with('Could not queue generation catch-up.');
-})->with(['cache', 'cache-read', 'queue']);
+})->with(['cache', 'queue']);

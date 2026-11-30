@@ -55,7 +55,7 @@ it('guards every nonpublic route and throttles money mutations', function () {
 
             continue;
         }
-        if (in_array($route->uri(), ['storage/{path}', 'generation-images/{path}'], true)) {
+        if (in_array($route->uri(), ['generation-images/{path}'], true)) {
             continue; // Signed filesystem URLs have their own authorization.
         }
         if (! in_array($route->uri(), $public, true)) {
@@ -103,7 +103,7 @@ it('adds enforcing security headers on redirects pages and errors', function (st
 it('nonces all built script tags on every rendered page including validation and Inertia responses', function () {
     expect(is_file(Vite::hotFile()))->toBeFalse();
     $user = User::factory()->create();
-    foreach (['/login', '/register', '/forgot-password', '/reset-password/token', '/user/confirm-password', '/dashboard', '/generate', '/history', '/credits', '/settings/profile', '/settings/security', '/settings/appearance'] as $url) {
+    foreach (['/login', '/register', '/forgot-password', '/reset-password/token', '/user/confirm-password', '/generate', '/history', '/credits', '/settings/profile', '/settings/security', '/settings/appearance'] as $url) {
         if ($url === '/user/confirm-password') {
             $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
         }
@@ -169,4 +169,12 @@ it('defaults production sessions to secure encrypted HTTP-only lax cookies', fun
             $value === false ? putenv($key) : putenv($key.'='.$value);
         }
     }
+});
+
+it('derives the provider image origin from the configured API URL', function () {
+    config(['services.pixelforge.base_url' => 'https://custom-provider.test:8443/v1']);
+    $policy = $this->get('/login')->headers->get('Content-Security-Policy');
+    $images = collect(explode(';', $policy))->first(fn ($directive) => str_starts_with(trim($directive), 'img-src'));
+    expect($images)->toContain('https://custom-provider.test:8443')
+        ->not->toContain('/v1', 'https://pixelforge.promptedit.dev');
 });

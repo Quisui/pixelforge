@@ -3,6 +3,7 @@
 use App\Actions\Fortify\CreateNewUser;
 use App\Credits\CreditLedger;
 use App\Enums\GenerationStatus;
+use App\Enums\PixelforgeErrorCode;
 use App\Events\GenerationFinalized;
 use App\Generations\GenerationStateApplier;
 use App\Generations\SubmissionRecorder;
@@ -105,7 +106,7 @@ it('settles inside final transition even when events are suppressed', function (
 it('releases local rejection and give-up holds through the same transition', function () {
     $generation = Generation::factory()->create();
     app(CreditLedger::class)->hold($generation->user, $generation);
-    app(SubmissionRecorder::class)->failSubmission($generation, 'submission_unconfirmed', 'Could not confirm.');
+    app(SubmissionRecorder::class)->failSubmission($generation, PixelforgeErrorCode::UnconfirmedSubmit->value, 'Could not confirm.');
     expect(app(CreditLedger::class)->held($generation->user))->toBe(0)
         ->and($generation->creditEntries()->where('kind', 'release')->count())->toBe(1);
 });

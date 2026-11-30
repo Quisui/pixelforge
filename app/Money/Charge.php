@@ -10,12 +10,8 @@ final class Charge
 
     private const MARKUP_PERCENT = 125;
 
-    public static function chargeCents(int $providerNano, bool $succeeded = true): int
+    public static function chargeCents(int $providerNano): int
     {
-        if (! $succeeded) {
-            return 0;
-        }
-
         if ($providerNano < 0) {
             throw new InvalidArgumentException('Provider cost must be non-negative.');
         }

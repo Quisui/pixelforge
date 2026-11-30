@@ -24,7 +24,7 @@ class CatchUpGenerations implements ShouldQueue
     public static function dispatchThrottled(): void
     {
         try {
-            if (! Cache::has('catch-up-generations') && Cache::add('catch-up-generations', true, 60)) {
+            if (Cache::add('catch-up-generations', true, 60)) {
                 self::dispatch()->afterCommit();
             }
         } catch (Throwable) {
@@ -44,6 +44,7 @@ class CatchUpGenerations implements ShouldQueue
                     ->where('updated_at', '<', now()->subMinutes(6));
             });
         })->orderBy('updated_at')->orderBy('id')->limit(25);
+        // Resume past attempted rows, then wrap so persistent failures cannot starve later work.
         $cursor = Cache::get('catch-up-generations-cursor');
         $scan = clone $query;
         if (is_array($cursor)) {

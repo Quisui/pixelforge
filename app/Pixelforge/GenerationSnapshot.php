@@ -48,14 +48,7 @@ final readonly class GenerationSnapshot
                 if (! is_array($usage)) {
                     throw new InvalidSnapshot('Invalid usage.');
                 }
-                $counts = [];
-                foreach (['input_text_tokens', 'input_image_tokens', 'output_tokens', 'reasoning_tokens'] as $key) {
-                    if (! isset($usage[$key]) || ! is_int($usage[$key]) || $usage[$key] < 0) {
-                        throw new InvalidSnapshot('Invalid token count.');
-                    }
-                    $counts[] = $usage[$key];
-                }
-                $usage = new TokenUsage(...$counts);
+                $usage = TokenUsage::fromApi($usage);
             }
         } catch (InvalidArgumentException) {
             throw new InvalidSnapshot('Invalid generation money fields.');

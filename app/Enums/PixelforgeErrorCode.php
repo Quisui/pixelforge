@@ -13,6 +13,7 @@ enum PixelforgeErrorCode: string
     case ConcurrencyLimitExceeded = 'concurrency_limit_exceeded';
     case DailyLimitExceeded = 'daily_limit_exceeded';
     case Overloaded = 'overloaded';
+    case UnconfirmedSubmit = 'unconfirmed_submit';
     case Unknown = 'unknown';
 
     public static function fromResponse(?string $code): self
@@ -33,6 +34,7 @@ enum PixelforgeErrorCode: string
     public function userMessage(): string
     {
         return match ($this) {
+            self::UnconfirmedSubmit => 'Submission could not be confirmed. Please retry.',
             self::RateLimitExceeded, self::ConcurrencyLimitExceeded, self::Overloaded => 'Pixelforge is busy. Please retry shortly.',
             self::DailyLimitExceeded => "Pixelforge's daily limit is used up. Try after 00:00 UTC.",
             self::ContentPolicyViolation => 'The prompt was rejected. Change it and try again.',

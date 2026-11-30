@@ -15,7 +15,7 @@ it('opens Generate immediately after registration and login and ignores admin in
     expect($user->email_verified_at)->toBeNull();
     Notification::assertNothingSent();
     $this->assertAuthenticatedAs($user);
-    $this->get(route('dashboard'))->assertOk();
+    $this->get(route('generate'))->assertOk();
     $this->withSession(['auth.password_confirmed_at' => time()])->get(route('security.edit'))->assertOk();
     $this->get(route('profile.edit'))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('settings/Profile')->missing('mustVerifyEmail'));
@@ -23,7 +23,7 @@ it('opens Generate immediately after registration and login and ignores admin in
     $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
         ->assertSessionHasNoErrors()->assertRedirect('/generate');
     $this->assertAuthenticatedAs($user);
-    $this->get(route('dashboard'))->assertOk();
+    $this->get(route('generate'))->assertOk();
 });
 
 it('does not allow admin mass assignment through the model or profile', function () {

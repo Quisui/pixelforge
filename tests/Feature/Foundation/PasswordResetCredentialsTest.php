@@ -150,7 +150,7 @@ it('fully reclaims a pre-hijacked account through password reset', function () {
 
     $this->withCookie(config('session.cookie'), $attackerCookie);
     Auth::forgetGuards();
-    $this->get(route('dashboard'))->assertRedirect(route('login'));
+    $this->get(route('generate'))->assertRedirect(route('login'));
     $this->assertGuest();
     $this->post(route('login.store'), ['email' => $user->email, 'password' => 'attacker-password'])
         ->assertSessionHasErrors('email');
@@ -159,7 +159,7 @@ it('fully reclaims a pre-hijacked account through password reset', function () {
     $this->withCookie(config('session.cookie'), '');
     Auth::forgetGuards();
     $this->post(route('login.store'), ['email' => $user->email, 'password' => 'victim-password'])
-        ->assertSessionHasNoErrors()->assertRedirect('/dashboard');
+        ->assertSessionHasNoErrors()->assertRedirect('/generate');
     $this->assertAuthenticatedAs($user);
 });
 
@@ -200,5 +200,5 @@ it('revokes only other sessions on email changes and preserves sessions on name 
         $this->assertDatabaseHas('sessions', ['id' => 'other-session-'.$this->user->id]);
     }
     Auth::forgetGuards();
-    $this->get(route('dashboard'))->assertOk();
+    $this->get(route('generate'))->assertOk();
 })->with(['email change' => true, 'name change' => false]);

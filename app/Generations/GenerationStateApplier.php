@@ -4,6 +4,7 @@ namespace App\Generations;
 
 use App\Credits\CreditLedger;
 use App\Enums\GenerationStatus;
+use App\Enums\PixelforgeErrorCode;
 use App\Events\GenerationFinalized;
 use App\Models\Generation;
 use App\Money\Charge;
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\Log;
 
 final class GenerationStateApplier
 {
+    public function __construct(private CreditLedger $ledger) {}
+
     public function apply(Generation $generation, GenerationSnapshot $snapshot): bool
     {
         return $this->transition($generation, $snapshot->status, function (Generation $locked) use ($snapshot): void {
@@ -25,7 +28,8 @@ final class GenerationStateApplier
             $locked->image_url = $snapshot->imageUrl;
             $locked->image_url_expires_at = $snapshot->imageUrlExpiresAt;
             $locked->error_code = $snapshot->errorCode;
-            $locked->error_message = $snapshot->errorMessage;
+            $locked->error_message = $snapshot->status === GenerationStatus::Failed
+                ? PixelforgeErrorCode::fromResponse($snapshot->errorCode)->userMessage() : null;
 
             if ($snapshot->status === GenerationStatus::Succeeded) {
                 $rates = $locked->ratesObject();
@@ -36,10 +40,7 @@ final class GenerationStateApplier
                 if ($snapshot->completedAt === null) {
                     Log::warning('Succeeded generation missing provider completion time.', ['generation_id' => $locked->id]);
                 }
-                $locked->usage = [
-                    'input_text_tokens' => $usage->text, 'input_image_tokens' => $usage->image,
-                    'output_tokens' => $usage->output, 'reasoning_tokens' => $usage->reasoning,
-                ];
+                $locked->usage = $usage->toArray();
                 $locked->provider_cost_nano = $usage->cost($rates);
                 $locked->charged_cents = Charge::chargeCents($locked->provider_cost_nano);
             }
@@ -67,7 +68,7 @@ final class GenerationStateApplier
             }
             $locked->save();
             if ($status->isFinal()) {
-                app(CreditLedger::class)->settle($locked);
+                $this->ledger->settle($locked);
                 GenerationFinalized::dispatch($locked);
             }
 

@@ -7,6 +7,8 @@ use App\Models\Generation;
 use App\Money\Nanodollars;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 
@@ -22,10 +24,8 @@ final class PixelforgeClient
         $first = $start->toDateString();
         $last = $end->toDateString();
         try {
-            $response = Http::acceptJson()
-                ->withToken(config()->string('services.pixelforge.api_key'))
-                ->timeout(self::TIMEOUT)
-                ->get(rtrim(config()->string('services.pixelforge.base_url'), '/').'/usage', [
+            $response = $this->request()
+                ->get('/usage', [
                     'start_date' => $first, 'end_date' => $last,
                 ]);
         } catch (ConnectionException) {
@@ -60,23 +60,14 @@ final class PixelforgeClient
             return $usage;
         }
 
-        $code = $response->json('error.code');
-        $mapped = PixelforgeErrorCode::fromResponse(is_string($code) ? $code : null);
-        if ($response->clientError() || ($response->status() === 503 && $mapped === PixelforgeErrorCode::Overloaded)) {
-            $header = $response->header('Retry-After');
-            throw new PixelforgeRejected($mapped, ctype_digit($header) ? intval($header) : self::DEFAULT_RETRY_AFTER);
-        }
-
-        throw new OutcomeUnknown('Usage lookup outcome is unknown.');
+        throw $this->exception($response, 'Usage lookup outcome is unknown.');
     }
 
     public function find(string $pixelforgeId): GenerationSnapshot
     {
         try {
-            $response = Http::acceptJson()
-                ->withToken(config()->string('services.pixelforge.api_key'))
-                ->timeout(self::TIMEOUT)
-                ->get(rtrim(config()->string('services.pixelforge.base_url'), '/').'/generations/'.rawurlencode($pixelforgeId));
+            $response = $this->request()
+                ->get('/generations/'.rawurlencode($pixelforgeId));
         } catch (ConnectionException) {
             throw new OutcomeUnknown('Generation lookup outcome is unknown.');
         }
@@ -94,24 +85,14 @@ final class PixelforgeClient
             }
             throw new OutcomeUnknown('Invalid generation lookup response.');
         }
-        $code = $response->json('error.code');
-        $mapped = PixelforgeErrorCode::fromResponse(is_string($code) ? $code : null);
-        if ($response->clientError() || ($response->status() === 503 && $mapped === PixelforgeErrorCode::Overloaded)) {
-            $header = $response->header('Retry-After');
-            throw new PixelforgeRejected($mapped, ctype_digit($header) ? intval($header) : self::DEFAULT_RETRY_AFTER);
-        }
-
-        throw new OutcomeUnknown('Generation lookup outcome is unknown.');
+        throw $this->exception($response, 'Generation lookup outcome is unknown.');
     }
 
     public function create(Generation $generation): GenerationSnapshot
     {
         try {
-            $response = Http::acceptJson()
-                ->withToken(config()->string('services.pixelforge.api_key'))
-                ->withHeaders(['Idempotency-Key' => $generation->id])
-                ->timeout(self::TIMEOUT)
-                ->post(rtrim(config()->string('services.pixelforge.base_url'), '/').'/generations', [
+            $response = $this->request()->withHeaders(['Idempotency-Key' => $generation->id])
+                ->post('/generations', [
                     'prompt' => $generation->prompt, 'size' => $generation->size->value, 'quality' => $generation->quality->value,
                     'reference_images' => $generation->reference_images, 'metadata' => ['local_id' => $generation->id],
                 ]);
@@ -128,14 +109,46 @@ final class PixelforgeClient
             return GenerationSnapshot::fromApi($payload);
         }
 
+        throw $this->exception($response, 'Submission outcome is unknown.');
+    }
+
+    /** @return array<string, mixed> */
+    public function pricing(): array
+    {
+        try {
+            $response = $this->request(authenticated: false)->get('/pricing');
+        } catch (ConnectionException) {
+            throw new OutcomeUnknown('Pricing lookup outcome is unknown.');
+        }
+        if ($response->failed()) {
+            throw $this->exception($response, 'Pricing lookup outcome is unknown.');
+        }
+        $payload = $response->json();
+        if (! is_array($payload)) {
+            throw new OutcomeUnknown('Pricing response must be a JSON object.');
+        }
+
+        return $payload;
+    }
+
+    private function request(bool $authenticated = true): PendingRequest
+    {
+        $request = Http::acceptJson()->timeout(self::TIMEOUT)
+            ->baseUrl(rtrim(config()->string('services.pixelforge.base_url'), '/'));
+
+        return $authenticated ? $request->withToken(config()->string('services.pixelforge.api_key')) : $request;
+    }
+
+    private function exception(Response $response, string $unknownMessage): PixelforgeRejected|OutcomeUnknown
+    {
         $code = $response->json('error.code');
         $mapped = PixelforgeErrorCode::fromResponse(is_string($code) ? $code : null);
         if ($response->clientError() || ($response->status() === 503 && $mapped === PixelforgeErrorCode::Overloaded)) {
             $header = $response->header('Retry-After');
-            $seconds = ctype_digit($header) ? intval($header) : self::DEFAULT_RETRY_AFTER;
-            throw new PixelforgeRejected($mapped, $seconds);
+
+            return new PixelforgeRejected($mapped, ctype_digit($header) ? intval($header) : self::DEFAULT_RETRY_AFTER);
         }
 
-        throw new OutcomeUnknown('Submission outcome is unknown.');
+        return new OutcomeUnknown($unknownMessage);
     }
 }

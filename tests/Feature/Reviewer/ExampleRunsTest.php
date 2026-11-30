@@ -2,6 +2,7 @@
 
 use App\Credits\CreditLedger;
 use App\Enums\GenerationStatus;
+use App\Enums\PixelforgeErrorCode;
 use App\Generations\GenerationStateApplier;
 use App\Models\Generation;
 use App\Models\User;
@@ -65,10 +66,10 @@ it('reports missing keywords on timeout and resumes only those keywords', functi
     expect(Generation::count())->toBe(4);
 });
 
-it('skips existing keywords except failed unknown outcomes', function () {
+it('skips existing keywords except unconfirmed failures', function () {
     $user = User::factory()->create(['email' => config('reviewer.email'), 'is_admin' => true]);
     Generation::factory()->for($user)->failed()->create(['prompt' => 'earlier [succeed]']);
-    Generation::factory()->for($user)->failed()->create(['prompt' => 'earlier [fail]', 'error_code' => 'unknown_outcome']);
+    Generation::factory()->for($user)->failed()->create(['prompt' => 'earlier [fail]', 'error_code' => PixelforgeErrorCode::UnconfirmedSubmit->value]);
     $this->artisan('reviewer:create', ['--examples' => true, '--timeout' => '0'])
         ->expectsOutputToContain('[slow]')->assertFailed();
     expect(Generation::where('prompt', 'like', '%[succeed]%')->count())->toBe(1)

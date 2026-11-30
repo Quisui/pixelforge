@@ -6,10 +6,6 @@ it('rounds the marked-up provider cost up to whole cents using exact boundaries'
     expect(Charge::chargeCents($nano))->toBe($expected);
 })->with([[0, 0], [1, 1], [8000000, 1], [8000001, 2], [373875000, 47], [286225000, 36]]);
 
-it('never charges a failed generation', function (int $nano) {
-    expect(Charge::chargeCents($nano, succeeded: false))->toBe(0);
-})->with([0, 1, 373875000]);
-
 it('rejects negative provider costs', function () {
     expect(fn () => Charge::chargeCents(-1))->toThrow(InvalidArgumentException::class);
 });

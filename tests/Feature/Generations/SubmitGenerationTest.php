@@ -1,6 +1,8 @@
 <?php
 
+use App\Credits\CreditLedger;
 use App\Enums\GenerationStatus;
+use App\Enums\PixelforgeErrorCode;
 use App\Generations\GenerationStateApplier;
 use App\Jobs\SubmitGeneration;
 use App\Models\Generation;
@@ -8,11 +10,14 @@ use App\Pixelforge\GenerationSnapshot;
 use Illuminate\Events\CallQueuedListener;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Pipeline\Pipeline;
+use Illuminate\Queue\WorkerOptions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
+    $this->queueManager = Queue::getFacadeRoot();
     Queue::fake([CallQueuedListener::class]);
     config(['services.pixelforge.base_url' => 'https://example.test/v1', 'services.pixelforge.api_key' => 'test-secret']);
     Http::preventStrayRequests();
@@ -221,7 +226,7 @@ it('defers the failed hook until after one hour and then preserves terminal rows
     $this->travel(1)->seconds();
     (new SubmitGeneration($generation))->failed(new RuntimeException('test-secret'));
     expect($generation->refresh()->status)->toBe(GenerationStatus::Failed)
-        ->and($generation->error_code)->toBe('unconfirmed_submit')
+        ->and($generation->error_code)->toBe(PixelforgeErrorCode::UnconfirmedSubmit->value)
         ->and($generation->error_message)->toBe('Submission could not be confirmed. Please retry.')
         ->and($generation->charged_cents)->toBe(0)->and($generation->provider_cost_nano)->toBe(0)
         ->and($generation->completed_at)->not->toBeNull();
@@ -251,7 +256,7 @@ it('keeps ambiguous replay outcomes submitting until the hour expires', function
     if ($age > 60) {
         $job->assertNotReleased();
         expect($generation->status)->toBe(GenerationStatus::Failed)
-            ->and($generation->error_code)->toBe('unconfirmed_submit')
+            ->and($generation->error_code)->toBe(PixelforgeErrorCode::UnconfirmedSubmit->value)
             ->and($generation->error_message)->toBe('Submission could not be confirmed. Please retry.')
             ->and($generation->charged_cents)->toBe(0)->and($generation->provider_cost_nano)->toBe(0)
             ->and($generation->completed_at)->not->toBeNull();
@@ -333,4 +338,42 @@ it('settles succeeded work without provider completion time and logs only its ge
     Log::shouldHaveReceived('warning')->once()->with('Succeeded generation missing provider completion time.', ['generation_id' => $generation->id]);
     Log::shouldHaveReceived('warning')->once();
     Http::assertSentCount(1);
+});
+
+it('bounds unexpected pending retries to one hour and releases the hold through the worker', function () {
+    $this->travelTo(now()->startOfSecond());
+    $attempts = 0;
+    Http::fake(function () use (&$attempts) {
+        $attempts++;
+        throw new RuntimeException('Test transport failure.');
+    });
+    $generation = Generation::factory()->create(['created_at' => now()->subMinutes(30)]);
+    $ledger = app(CreditLedger::class);
+    $ledger->topup($generation->user, 100, 'test');
+    $ledger->hold($generation->user, $generation);
+    $job = new SubmitGeneration($generation);
+    config(['queue.default' => 'database']);
+    $job->onConnection('database');
+    $this->queueManager->connection('database')->push($job, queue: 'pending-retries');
+    $worker = app('queue.worker');
+    $worker->setManager($this->queueManager);
+    $options = new WorkerOptions(sleep: 0, maxTries: 0);
+    $worker->runNextJob('database', 'pending-retries', $options);
+    expect($generation->refresh()->status)->toBe(GenerationStatus::Pending)
+        ->and($ledger->held($generation->user))->toBe($generation->estimate_max_cents)
+        ->and(DB::table('jobs')->sole()->available_at)->toBe(now()->addSeconds(5)->timestamp);
+    $this->travel(5)->seconds();
+    $worker->runNextJob('database', 'pending-retries', $options);
+    expect($generation->refresh()->status)->toBe(GenerationStatus::Pending)
+        ->and($attempts)->toBe(2)
+        ->and(DB::table('jobs')->sole()->available_at)->toBe(now()->addSeconds(10)->timestamp);
+    $this->travel(31)->minutes();
+    $worker->runNextJob('database', 'pending-retries', $options);
+    expect($generation->refresh()->status)->toBe(GenerationStatus::Failed)
+        ->and($generation->error_code)->toBe(PixelforgeErrorCode::UnconfirmedSubmit->value)
+        ->and($generation->provider_cost_nano)->toBe(0)->and($generation->charged_cents)->toBe(0)
+        ->and($generation->completed_at)->not->toBeNull()
+        ->and($ledger->held($generation->user))->toBe(0)
+        ->and($ledger->available($generation->user))->toBe(100)
+        ->and(DB::table('jobs')->count())->toBe(0)->and($attempts)->toBe(2);
 });

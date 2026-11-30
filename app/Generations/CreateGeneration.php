@@ -16,22 +16,22 @@ use Illuminate\Validation\ValidationException;
 
 final class CreateGeneration
 {
-    private const MAX_IN_FLIGHT = 2;
-
     public function __construct(private PricingSource $source, private Estimator $estimator, private CreditLedger $ledger) {}
 
     /** @param array{prompt: string, size: string, quality: string, reference_images?: list<string>} $input */
     public function create(User $user, array $input): Generation
     {
-        return DB::transaction(function () use ($user, $input): Generation {
+        $pricing = $this->source->get();
+
+        return DB::transaction(function () use ($user, $input, $pricing): Generation {
             $owner = User::query()->lockForUpdate()->findOrFail($user->id);
-            if ($owner->generations()->inFlight()->count() >= self::MAX_IN_FLIGHT) {
+            if ($owner->generations()->inFlight()->count() >= Generation::MAX_IN_FLIGHT) {
                 throw ValidationException::withMessages([
-                    'prompt' => 'You already have 2 generations in progress. Wait for one to finish.',
+                    'prompt' => 'You already have '.Generation::MAX_IN_FLIGHT.' generations in progress. Wait for one to finish.',
                 ]);
             }
             $estimate = $this->estimator->estimate(
-                $this->source->get(), $input['prompt'], Size::from($input['size']),
+                $pricing, $input['prompt'], Size::from($input['size']),
                 Quality::from($input['quality']), count($input['reference_images'] ?? []),
             );
             $available = $this->ledger->available($owner);
