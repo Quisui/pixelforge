@@ -1,5 +1,6 @@
 <?php
 
+use App\Credits\CreditLedger;
 use App\Models\Generation;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
@@ -32,6 +33,7 @@ it('submits prefill as a new generation leaving the old record byte-identical', 
     $generation = Generation::factory()->failed()->create(generationInput());
     $before = $generation->refresh()->getRawOriginal();
     $this->actingAs($generation->user);
+    app(CreditLedger::class)->topup($generation->user, 100, 'signup');
     $input = $this->getJson('/generations/'.$generation->id.'/retry')->assertOk()->json();
     $response = $this->postJson('/generations', $input)->assertCreated();
     expect($response->json('id'))->not->toBe($generation->id)

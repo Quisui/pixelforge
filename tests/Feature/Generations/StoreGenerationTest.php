@@ -17,7 +17,7 @@ beforeEach(function () {
 });
 
 it('creates a pending generation with the exact estimate and queues one send after commit', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withCredits()->create();
     $response = $this->actingAs($user)->postJson('/generations', generationInput())->assertCreated();
     $generation = Generation::sole();
     $response->assertExactJson(['id' => $generation->id, 'status' => 'pending', 'label' => 'queued']);
@@ -32,12 +32,12 @@ it('creates a pending generation with the exact estimate and queues one send aft
 });
 
 it('redirects an Inertia submission to History with the new id', function () {
-    $this->actingAs(User::factory()->create())->from('/dashboard')->post('/generations', generationInput(), ['X-Inertia' => 'true'])
+    $this->actingAs(User::factory()->withCredits()->create())->from('/dashboard')->post('/generations', generationInput(), ['X-Inertia' => 'true'])
         ->assertRedirect('/history')->assertSessionHas('generation_id', fn ($id) => $id === Generation::sole()->id);
 });
 
 it('rejects invalid inputs without records or jobs', function (array $changes, string $field) {
-    $this->actingAs(User::factory()->create())->postJson('/generations', array_replace(generationInput(), $changes))
+    $this->actingAs(User::factory()->withCredits()->create())->postJson('/generations', array_replace(generationInput(), $changes))
         ->assertUnprocessable()->assertJsonValidationErrors($field);
     expect(Generation::count())->toBe(0);
     Queue::assertNothingPushed();
@@ -58,26 +58,26 @@ it('requires an authenticated user', function () {
 });
 
 it('counts all submissions toward ten per minute per user', function () {
-    $this->actingAs(User::factory()->create());
+    $this->actingAs(User::factory()->withCredits()->create());
     for ($i = 0; $i < 10; $i++) {
         $this->postJson('/generations', ['prompt' => ''])->assertUnprocessable();
     }
     $this->postJson('/generations', generationInput())->assertTooManyRequests();
-    $this->actingAs(User::factory()->create())->postJson('/generations', generationInput())->assertCreated();
+    $this->actingAs(User::factory()->withCredits()->create())->postJson('/generations', generationInput())->assertCreated();
 });
 
 it('returns a safe pricing outage without creating or dispatching anything', function () {
     Http::fake(['*/pricing' => Http::failedConnection()]);
-    $this->actingAs(User::factory()->create())->postJson('/generations', generationInput())
+    $this->actingAs(User::factory()->withCredits()->create())->postJson('/generations', generationInput())
         ->assertServiceUnavailable()->assertExactJson(['message' => 'Pricing is temporarily unavailable. Try again shortly.']);
     expect(Generation::count())->toBe(0);
     Queue::assertNothingPushed();
 });
 
 it('ignores client ownership state metadata and money fields', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withCredits()->create();
     $this->actingAs($user)->postJson('/generations', array_merge(generationInput(), [
-        'user_id' => User::factory()->create()->id, 'status' => 'succeeded',
+        'user_id' => User::factory()->withCredits()->create()->id, 'status' => 'succeeded',
         'metadata' => ['local_id' => 'evil'], 'charged_cents' => 999, 'provider_cost_nano' => 999,
     ]))->assertCreated();
     $generation = Generation::sole();
@@ -86,7 +86,7 @@ it('ignores client ownership state metadata and money fields', function () {
 });
 
 it('requires reference images to be a JSON list on both endpoints', function (string $route, array $references) {
-    $this->actingAs(User::factory()->create())->postJson($route, array_replace(generationInput(), ['reference_images' => $references]))
+    $this->actingAs(User::factory()->withCredits()->create())->postJson($route, array_replace(generationInput(), ['reference_images' => $references]))
         ->assertUnprocessable()->assertJsonValidationErrors('reference_images');
     expect(Generation::count())->toBe(0);
     Queue::assertNothingPushed();

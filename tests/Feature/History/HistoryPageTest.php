@@ -17,7 +17,7 @@ it('redirects guests from history', function () {
 });
 
 it('lists only own records newest first with fifteen per page even for admins', function (bool $admin) {
-    $user = User::factory()->create(['is_admin' => $admin]);
+    $user = User::factory()->withCredits()->create(['is_admin' => $admin]);
     $other = Generation::factory()->succeeded()->create(['prompt' => 'PRIVATE OTHER PROMPT', 'image_url' => 'https://private.test/secret']);
     Generation::factory()->count(15)->for($user)->failed()->create(['created_at' => now()->subDay()]);
     $latest = Generation::factory()->for($user)->create();
@@ -30,7 +30,7 @@ it('lists only own records newest first with fifteen per page even for admins', 
 
 it('loads each page timeline once and never exposes another users events', function (bool $admin) {
     Queue::fake();
-    $user = User::factory()->create(['is_admin' => $admin]);
+    $user = User::factory()->withCredits()->create(['is_admin' => $admin]);
     $generations = Generation::factory()->count(16)->for($user)->failed()->create();
     foreach ($generations as $generation) {
         WebhookEvent::factory()->for($generation)->create([
@@ -62,7 +62,7 @@ it('loads each page timeline once and never exposes another users events', funct
 it('flashes the submitted record for exactly one history visit and preserves JSON creation', function () {
     Http::fake(['*/pricing' => Http::response(pricingFixture())]);
     Queue::fake();
-    $user = User::factory()->create();
+    $user = User::factory()->withCredits()->create();
     $this->actingAs($user)->post('/generations', generationInput())->assertRedirect('/history');
     $id = Generation::sole()->id;
     $this->get('/history')->assertInertia(fn (Assert $page) => $page->where('highlight', $id));
@@ -71,7 +71,7 @@ it('flashes the submitted record for exactly one history visit and preserves JSO
 });
 
 it('supports an empty history and partial reload on the current page', function () {
-    $this->actingAs(User::factory()->create())->get('/history')->assertInertia(fn (Assert $page) => $page->has('generations.data', 0)->where('highlight', null));
+    $this->actingAs(User::factory()->withCredits()->create())->get('/history')->assertInertia(fn (Assert $page) => $page->has('generations.data', 0)->where('highlight', null));
     $this->get('/history?page=2', ['X-Inertia' => 'true', 'X-Inertia-Version' => Inertia::getVersion(), 'X-Inertia-Partial-Component' => 'History', 'X-Inertia-Partial-Data' => 'generations'])
         ->assertJsonPath('component', 'History')->assertJsonPath('props.generations.data', [])->assertJsonMissingPath('props.highlight');
 });

@@ -29,7 +29,7 @@ it('passes the configured database to race workers', function () {
 
 it('serializes simultaneous submissions from separate connections on the same user', function () {
     expect(DB::connection()->getDatabaseName())->toBe(config('database.connections.pgsql.database'));
-    $user = User::factory()->create();
+    $user = User::factory()->withCredits()->create();
     Generation::factory()->for($user)->processing()->create();
     $workers = [];
     DB::beginTransaction();

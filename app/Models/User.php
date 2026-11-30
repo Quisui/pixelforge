@@ -38,6 +38,12 @@ class User extends Authenticatable
         return $this->hasMany(Generation::class);
     }
 
+    /** @return HasMany<CreditEntry, $this> */
+    public function creditEntries(): HasMany
+    {
+        return $this->hasMany(CreditEntry::class);
+    }
+
     public function anonymize(): void
     {
         DB::transaction(function () {

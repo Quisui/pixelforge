@@ -16,4 +16,4 @@ it('rejects negative provider costs', function () {
 
 it('formats cents as plain USD without floating-point arithmetic', function (int $cents, string $expected) {
     expect(Charge::formatCents($cents))->toBe($expected);
-})->with([[0, '$0.00'], [47, '$0.47'], [1234, '$12.34'], [5, '$0.05']]);
+})->with([[0, '$0.00'], [47, '$0.47'], [1234, '$12.34'], [5, '$0.05'], [-1, '-$0.01'], [-100, '-$1.00'], [-102, '-$1.02']]);

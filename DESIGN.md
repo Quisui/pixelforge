@@ -269,3 +269,7 @@ Only decorative image reveal and a processing accent move. Image reveal lasts 65
 - Don't add mascots or Loki, TVA or Miss Minutes references or look-alikes.
 - Don't animate charges or depend on color alone to communicate status.
 - Don't replace modern rounded components with ornamental receipt edges, stamps or terminal styling.
+
+### Credits
+
+Credits uses the existing workspace heading, flat warm panels and semantic theme colors. Available balance and held funds use static tabular numbers. Fixed $5, $10 and $25 actions share one purchase token; successful purchases disable the buttons until the user starts another purchase. History lists signed entries newest first, with 20 per page and explicit pagination. Generate shows insufficient-credit errors beside the submit action and links to Credits. The sidebar exposes Credits alongside Generate and History.
