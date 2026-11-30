@@ -12,11 +12,11 @@ trait GenerationInputRules
     protected function generationInputRules(): array
     {
         return [
-            'prompt' => ['required', 'string', 'min:1', 'max:4000'],
+            'prompt' => ['required', 'string', 'min:1', 'max:4000', 'regex:/\S/u'],
             'size' => ['required', Rule::enum(Size::class)],
             'quality' => ['required', Rule::enum(Quality::class)],
-            'reference_images' => ['sometimes', 'array', 'max:4'],
-            'reference_images.*' => ['required', 'string'],
+            'reference_images' => ['sometimes', 'array', 'list', 'max:4'],
+            'reference_images.*' => ['required', 'string', 'url:http,https'],
         ];
     }
 }
