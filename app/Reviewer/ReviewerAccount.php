@@ -4,6 +4,7 @@ namespace App\Reviewer;
 
 use App\Credits\CreditLedger;
 use App\Models\User;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -12,7 +13,7 @@ use InvalidArgumentException;
 
 final class ReviewerAccount
 {
-    public function __construct(private CreditLedger $ledger) {}
+    public function __construct(private CreditLedger $ledger, private ?Closure $generatePassword = null) {}
 
     /** @return array{User, ?string} */
     public function ensure(string $email, ?string $password, bool $reset, bool $force): array
@@ -35,8 +36,8 @@ final class ReviewerAccount
                 throw new InvalidArgumentException('Existing account is not admin. Use --force to promote it.');
             }
             $generated = null;
-            if ($password === null && ($user === null || $reset)) {
-                $password = $generated = Str::password(24);
+            if ($password === null && ($user === null || ! $user->is_admin || $reset)) {
+                $password = $generated = ($this->generatePassword ?? Str::password(...))(24);
             }
             $user ??= new User(['name' => 'Reviewer', 'email' => $email]);
             $user->forceFill(['is_admin' => true]);
@@ -44,6 +45,7 @@ final class ReviewerAccount
                 $user->password = $password;
             }
             $user->save();
+            $user->revokeSessions();
             $this->ledger->topup($user, 1000, 'reviewer');
 
             return [$user, $generated];
